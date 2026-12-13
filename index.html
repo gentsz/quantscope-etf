@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>七年级期末在线学习 · 语文数学英语</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --blue:#1f6feb; --blue-d:#1557c0; --bg:#f4f7fc; --card:#ffffff;
+    --ink:#1c2433; --sub:#5b6678; --line:#e6ecf5; --green:#16a34a; --red:#dc2626;
+    --radius:16px; --shadow:0 6px 24px rgba(31,111,235,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Noto Sans SC',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 18px}
+
+  /* 顶部导航 */
+  header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:6px;padding:12px 18px;max-width:960px;margin:0 auto;flex-wrap:wrap}
+  .nav .brand{font-weight:900;font-size:17px;margin-right:auto;color:var(--blue-d)}
+  .nav .brand span{color:var(--ink)}
+  .nav a{padding:7px 13px;border-radius:10px;font-size:14px;color:var(--sub)}
+  .nav a.active,.nav a:hover{background:#eaf2ff;color:var(--blue-d);font-weight:700}
+
+  /* 首页 */
+  .hero{padding:34px 0 18px}
+  .hero h1{font-size:28px;font-weight:900;margin-bottom:8px}
+  .hero p{color:var(--sub);font-size:15px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;text-align:center}
+  .stat .num{font-size:26px;font-weight:900;color:var(--blue-d)}
+  .stat .lab{font-size:13px;color:var(--sub);margin-top:2px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:10px 0 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;transition:transform .15s}
+  .card:hover{transform:translateY(-3px)}
+  .card .ico{font-size:32px}
+  .card h3{margin:10px 0 6px;font-size:18px}
+  .card p{color:var(--sub);font-size:13px;min-height:40px}
+  .card .meta{margin-top:12px;font-size:13px;color:var(--blue-d);font-weight:700}
+
+  /* 专题列表 */
+  .page-head{padding:26px 0 14px}
+  .page-head h2{font-size:23px;font-weight:900}
+  .page-head p{color:var(--sub);font-size:14px;margin-top:4px}
+  .topic{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+  .topic h3{font-size:17px;margin-bottom:6px}
+  .topic .intro{color:var(--sub);font-size:13px;margin-bottom:12px}
+  .points{background:#f8faff;border-left:3px solid var(--blue);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+  .points li{margin:5px 0;font-size:14px}
+  .points ul{padding-left:18px}
+  .btn{display:inline-block;background:var(--blue);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:#eaf2ff;color:var(--blue-d)}
+  .btn.sm{padding:6px 12px;font-size:13px}
+  .topic .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .topic .count{font-size:13px;color:var(--sub)}
+
+  /* 答题页 */
+  .quiz-bar{display:flex;justify-content:space-between;align-items:center;padding:16px 0 10px;flex-wrap:wrap;gap:8px}
+  .quiz-bar .prog{font-size:14px;color:var(--sub)}
+  .question{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+  .question .q{font-weight:700;font-size:15px;margin-bottom:14px}
+  .question .q .idx{color:var(--blue-d);margin-right:6px}
+  .opt{display:block;width:100%;text-align:left;background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;font-size:14px}
+  .opt .tag{display:inline-block;width:24px;font-weight:700;color:var(--blue-d)}
+  .opt.correct{background:#ecfdf3;border-color:var(--green);color:#0f7a37}
+  .opt.wrong{background:#fef2f2;border-color:var(--red);color:var(--red)}
+  .opt:disabled{cursor:default}
+  .explain{margin-top:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;font-size:13px;color:#7c5a10}
+  .explain b{color:#92400e}
+  .quiz-result{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px;text-align:center;margin:20px 0}
+  .quiz-result .score{font-size:40px;font-weight:900;color:var(--blue-d)}
+  .quiz-result .sub{color:var(--sub);margin:8px 0 18px}
+
+  /* 错题本 */
+  .wrong-item{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:12px;padding:16px;margin-bottom:12px}
+  .wrong-item .q{font-weight:700;font-size:14px;margin-bottom:6px}
+  .wrong-item .ans{font-size:13px;color:var(--green);margin-top:6px}
+  .wrong-item .exp{font-size:13px;color:var(--sub);margin-top:4px}
+  .empty{text-align:center;color:var(--sub);padding:60px 20px}
+  .empty .ico{font-size:40px;margin-bottom:10px}
+
+  .back{font-size:13px;color:var(--sub);display:inline-flex;align-items:center;gap:4px;margin-bottom:8px}
+  .footer{text-align:center;color:#9aa4b5;font-size:12px;padding:30px 0}
+  @media(max-width:640px){
+    .cards{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(3,1fr)}
+    .hero h1{font-size:23px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <nav class="nav">
+    <a class="brand" href="#/home">📘 七年级<span>期末在线学习</span></a>
+    <a href="#/math">数学</a>
+    <a href="#/chinese">语文</a>
+    <a href="#/english">英语</a>
+    <a href="#/wrong">错题本</a>
+  </nav>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<footer class="footer">人教版七年级上册 · 知识点复习 + 专项练习 · 仅限个人学习使用</footer>
+
+<script>
+/* ==================== 题库数据（人教版七上） ==================== */
+const DATA = {
+  math:{
+    name:'数学', ico:'🧮', color:'#2563eb',
+    topics:[
+      {
+        id:'math-rational', title:'有理数', intro:'概念、数轴、相反数、绝对值、运算与科学记数法',
+        points:[
+          '有理数分为整数（正整数、0、负整数）和分数；0 既不是正数也不是负数。',
+          '数轴三要素：原点、正方向、单位长度；右边的数总比左边大。',
+          '相反数：只有符号不同的两数，a 的相反数是 -a，互为相反数两数之和为 0。',
+          '绝对值：数轴上点到原点的距离；正数绝对值是本身，负数是其相反数，|0|=0。',
+          '乘方：负数奇次幂为负，偶次幂为正；科学记数法写成 a×10ⁿ（1≤a<10）。'
+        ],
+        questions:[
+          {q:'下列各数中，属于负分数的是（ ）', opts:['-3','-1/2','0','2.5'], ans:1, exp:'-3 是负整数，0 是整数，2.5 是正分数；只有 -1/2 是负分数。'},
+          {q:'-5 的相反数是（ ）', opts:['5','-5','1/5','-1/5'], ans:0, exp:'只有符号不同，-5 的相反数是 5。'},
+          {q:'|-3| =（ ）', opts:['3','-3','0','±3'], ans:0, exp:'负数的绝对值是它的相反数，|-3|=3。'},
+          {q:'计算 (-2)³ 的结果是（ ）', opts:['-6','6','-8','8'], ans:2, exp:'(-2)³=(-2)×(-2)×(-2)=-8，负数奇次幂为负。'},
+          {q:'用科学记数法表示 560000，正确的是（ ）', opts:['56×10⁴','5.6×10⁵','0.56×10⁶','5.6×10⁴'], ans:1, exp:'560000=5.6×10⁵，需满足 1≤a<10。'},
+          {q:'下列说法正确的是（ ）', opts:['0 是最小的有理数','数轴上原点右边是正数','互为相反数的两数绝对值相等','绝对值大的数更大'], ans:2, exp:'有理数没有最小；原点右边是正数看似对，但“互为相反数两数绝对值相等”是确定正确的定理；负数绝对值越大数越小。'}
+        ]
+      },
+      {
+        id:'math-polynomial', title:'整式的加减', intro:'单项式、多项式、同类项、合并同类项与去括号',
+        points:[
+          '单项式：数与字母的积；系数是数字因数，次数是所有字母指数之和。',
+          '多项式：几个单项式的和；次数取次数最高项的次数。',
+          '同类项：所含字母相同，且相同字母的指数也相同。',
+          '合并同类项：系数相加，字母和字母指数不变。',
+          '去括号：括号前是正号不变号；括号前是负号，里面各项全部变号。'
+        ],
+        questions:[
+          {q:'单项式 -3x²y 的系数和次数分别是（ ）', opts:['-3，2','-3，3','3，3','-3，-3'], ans:1, exp:'系数是 -3；次数=2+1=3。'},
+          {q:'下列各组是同类项的是（ ）', opts:['2x 与 2y','3x² 与 3x','-5ab 与 3ba','x² 与 x³'], ans:2, exp:'同类项与字母顺序无关，-5ab 与 3ba 字母相同、指数相同。'},
+          {q:'合并同类项：3a + 2a - 5a =（ ）', opts:['0','a','10a','-a'], ans:0, exp:'(3+2-5)a=0。'},
+          {q:'去括号：-(2x - 3) =（ ）', opts:['-2x - 3','-2x + 3','2x - 3','2x + 3'], ans:1, exp:'括号前是负号，各项变号：-2x + 3。'},
+          {q:'多项式 3x² - 2x + 1 的次数是（ ）', opts:['1','2','3','0'], ans:1, exp:'最高次项 3x² 的次数是 2。'}
+        ]
+      },
+      {
+        id:'math-equation', title:'一元一次方程', intro:'解方程步骤与实际应用',
+        points:[
+          '定义：只含一个未知数，未知数次数为 1 的整式方程。',
+          '解方程步骤：去分母 → 去括号 → 移项 → 合并同类项 → 系数化为 1。',
+          '移项要变号；两边同时乘除同一个非零数，等式仍成立。',
+          '应用题关键：设未知数、找等量关系、列方程、检验作答。'
+        ],
+        questions:[
+          {q:'下列属于一元一次方程的是（ ）', opts:['x + y = 3','x² = 4','2x - 1 = 5','1/x = 2'], ans:2, exp:'A 含两个未知数，B 次数为 2，D 不是整式方程；只有 C 符合。'},
+          {q:'方程 2x + 6 = 0 的解是（ ）', opts:['x = 3','x = -3','x = 6','x = -6'], ans:1, exp:'2x=-6，x=-3。'},
+          {q:'解方程 3(x - 2) = 6，去括号正确的是（ ）', opts:['3x - 2 = 6','3x - 6 = 6','x - 2 = 18','3x + 6 = 6'], ans:1, exp:'3 要乘进括号：3x - 6 = 6。'},
+          {q:'一件商品打八折后售价 80 元，设原价 x 元，方程正确的是（ ）', opts:['0.8x = 80','8x = 80','x = 80×0.8','0.2x = 80'], ans:0, exp:'八折即原价×0.8，0.8x=80。'},
+          {q:'甲乙两地相距 120 km，快车 60 km/h、慢车 40 km/h 相向而行，x 小时相遇，方程为（ ）', opts:['60x + 40x = 120','60x - 40x = 120','60x = 120','40x = 120'], ans:0, exp:'相向而行，路程和=总距离：60x+40x=120。'}
+        ]
+      },
+      {
+        id:'math-geometry', title:'几何图形初步', intro:'直线射线线段、角、互余互补、角平分线',
+        points:[
+          '两点确定一条直线；两点之间，线段最短；两点间距离是线段的长度。',
+          '角的单位换算：1°=60′，1′=60″。',
+          '互余：两角和为 90°；互补：两角和为 180°；同（等）角的余角、补角分别相等。',
+          '角平分线：把一个角分成两个相等的角。'
+        ],
+        questions:[
+          {q:'经过两点有且只有（ ）条直线', opts:['1','2','3','无数'], ans:0, exp:'两点确定一条直线。'},
+          {q:'两点之间，（ ）最短', opts:['直线','射线','线段','曲线'], ans:2, exp:'两点之间线段最短。'},
+          {q:'一个角是 40°，它的余角是（ ）', opts:['50°','140°','60°','40°'], ans:0, exp:'余角=90°-40°=50°。'},
+          {q:'一个角是 35°，它的补角是（ ）', opts:['55°','145°','65°','35°'], ans:1, exp:'补角=180°-35°=145°。'},
+          {q:'OC 平分∠AOB，∠AOB=72°，则∠AOC=（ ）', opts:['36°','72°','144°','18°'], ans:0, exp:'角平分线分角为两半：72°÷2=36°。'},
+          {q:'1° =（ ）', opts:["10′","60′","100′","360′"], ans:1, exp:'角度六十进制：1°=60′。'}
+        ]
+      }
+    ]
+  },
+  chinese:{
+    name:'语文', ico:'📖', color:'#e07b39',
+    topics:[
+      {
+        id:'cn-words', title:'字词与病句', intro:'字音字形、词语运用、病句辨析',
+        points:[
+          '重点积累七上课文中的易错字、多音字、成语。',
+          '常见病句类型：成分残缺、搭配不当、两面对一面、否定不当、前后矛盾。',
+          '辨析成语：注意感情色彩（褒义/贬义）和使用对象，不要望文生义。'
+        ],
+        questions:[
+          {q:'下列词语书写完全正确的一项是（ ）', opts:['花团紧簇','美不胜收','浑为一谈','晃然大悟'], ans:1, exp:'A 应为“花团锦簇”，C 应为“混为一谈”，D 应为“恍然大悟”。'},
+          {q:'下列句子没有语病的一项是（ ）', opts:['我估计他这道题一定做错了','良好的学习习惯是取得好成绩的重要条件','能否考高分在于平时刻苦努力','为了防止不再发生事故，学校加强管理'], ans:1, exp:'A 估计与一定矛盾；C 两面对一面；D “防止不再”否定不当。'},
+          {q:'下列句子加点成语使用恰当的一项是（ ）', opts:['他上课时总是心不在焉，听得津津有味','春天到了，公园里花团锦簇，美不胜收','这次比赛他拿了冠军，显得咄咄逼人','他说话吞吞吐吐，侃侃而谈'], ans:1, exp:'A、D 前后矛盾；C 咄咄逼人是贬义，不能用于褒奖语境。'}
+        ]
+      },
+      {
+        id:'cn-poem', title:'古诗文默写', intro:'七上必背古诗文名句与作者',
+        points:[
+          '《观沧海》曹操、《闻王昌龄左迁龙标遥有此寄》李白、《次北固山下》王湾、《天净沙·秋思》马致远。',
+          '《论语》十二章：学习方法、学习态度与修身做人。',
+          '理解名句含义，能按情景提示默写。'
+        ],
+        questions:[
+          {q:'《观沧海》中表现诗人博大胸襟的句子是（ ）', opts:['东临碣石，以观沧海','水何澹澹，山岛竦峙','日月之行，若出其中；星汉灿烂，若出其里','秋风萧瑟，洪波涌起'], ans:2, exp:'写日月星河都出自大海，体现胸襟博大。'},
+          {q:'《闻王昌龄左迁龙标遥有此寄》中借明月寄托思念的句子是（ ）', opts:['杨花落尽子规啼，闻道龙标过五溪','我寄愁心与明月，随君直到夜郎西','客路青山外，行舟绿水前','枯藤老树昏鸦，小桥流水人家'], ans:1, exp:'“寄愁心与明月”借月抒怀。'},
+          {q:'《次北固山下》中蕴含时序交替哲理的名句是（ ）', opts:['客路青山外，行舟绿水前','潮平两岸阔，风正一帆悬','海日生残夜，江春入旧年','乡书何处达？归雁洛阳边'], ans:2, exp:'“海日生残夜，江春入旧年”写新旧交替。'},
+          {q:'《天净沙·秋思》的作者是（ ）', opts:['李白','杜甫','马致远','王湾'], ans:2, exp:'马致远，元代散曲家。'},
+          {q:'《论语》中阐述学习与思考关系的句子是（ ）', opts:['学而时习之，不亦说乎','温故而知新，可以为师矣','学而不思则罔，思而不学则殆','知之者不如好之者'], ans:2, exp:'强调学与思结合，偏废其一则迷惘或危险。'}
+        ]
+      },
+      {
+        id:'cn-reading', title:'文言文与现代文阅读', intro:'文言常识、记叙文概括与人物分析',
+        points:[
+          '《诫子书》诸葛亮：淡泊明志、宁静致远；《狼》蒲松龄。',
+          '概括内容：谁 + 在什么情况下 + 做了什么 + 结果怎样。',
+          '分析人物形象：结合外貌、语言、动作、心理等描写。'
+        ],
+        questions:[
+          {q:'《诫子书》的作者是三国时期蜀汉的（ ）', opts:['曹操','诸葛亮','刘备','孙权'], ans:1, exp:'《诫子书》是诸葛亮写给儿子的家书。'},
+          {q:'“非淡泊无以明志，非宁静无以致远”中“致”的意思是（ ）', opts:['导致','到达','致使','精致'], ans:1, exp:'致远：达到远大目标。'},
+          {q:'记叙文概括主要内容最常用的方法是（ ）', opts:['只摘抄景物描写','谁+在什么情况下+做了什么+结果怎样','罗列所有对话','反复描写人物外貌'], ans:1, exp:'记叙文六要素串联法概括内容。'},
+          {q:'阅读中分析人物形象，最应结合（ ）', opts:['人物的外貌、语言、动作、心理描写','文章标题','字数多少','作者年龄'], ans:0, exp:'人物形象由具体描写支撑。'}
+        ]
+      },
+      {
+        id:'cn-writing', title:'作文与素材', intro:'选材、立意与开头结尾',
+        points:[
+          '选材要真实、具体、围绕中心，切忌照搬范文、堆砌事例。',
+          '开头点题、引出下文、吸引读者；结尾照应开头、升华中心。',
+          '成长类素材：学会本领、克服困难、获得感悟。'
+        ],
+        questions:[
+          {q:'写记叙文选材最应遵循的原则是（ ）', opts:['越离奇越好','真实、具体、围绕中心','照搬范文','越多事越好'], ans:1, exp:'真实具体才能打动人，并紧扣中心。'},
+          {q:'作文开头的作用不包括（ ）', opts:['点题','引出下文','吸引读者','直接给出全部结尾'], ans:3, exp:'开头不承担交代全部结尾的作用。'},
+          {q:'下列属于“成长类”作文常见素材的是（ ）', opts:['学会一项本领并克服困难','介绍一种植物','描写天气预报','摘抄古诗'], ans:0, exp:'由不会到会、克服困难，是典型成长叙事。'}
+        ]
+      }
+    ]
+  },
+  english:{
+    name:'英语', ico:'🔤', color:'#16a34a',
+    topics:[
+      {
+        id:'en-vocab', title:'单词与短语', intro:'核心词汇、固定搭配与日常交际',
+        points:[
+          '掌握七上家庭成员、学习用品、颜色、数字等主题词汇。',
+          '固定搭配：in English, look for, help sb. with sth. 等。',
+          '日常交际：感谢、问候、告别等应答要对应。'
+        ],
+        questions:[
+          {q:'—What\'s this ____ English? —It\'s a pen.', opts:['in','on','at','to'], ans:0, exp:'in English 用英语说，固定搭配。'},
+          {q:'This is ____ eraser.', opts:['a','an','the','/'], ans:1, exp:'eraser 以元音音素开头，用 an。'},
+          {q:'下列属于家庭成员的单词是（ ）', opts:['teacher','parent','student','friend'], ans:1, exp:'parent 父亲/母亲，属于家庭成员。'},
+          {q:'“Thank you.” 的应答是（ ）', opts:["You're welcome.","Goodbye.","Sorry.","Hello."], ans:0, exp:'感谢的应答用 You\'re welcome.'},
+          {q:'短语 look for 的意思是（ ）', opts:['照顾','寻找','看起来','浏览'], ans:1, exp:'look for 寻找；照顾用 look after。'}
+        ]
+      },
+      {
+        id:'en-grammar', title:'名词、代词与冠词', intro:'be 动词、单复数、物主代词、there be',
+        points:[
+          'be 动词搭配：I am / you are / he·she·it is / 复数 are。',
+          '可数名词复数：一般加 -s；以 s/x/ch/sh 结尾加 -es。',
+          '物主代词：my（形容词性）后接名词，mine（名词性）单独使用。',
+          'there be 句型遵循就近原则。'
+        ],
+        questions:[
+          {q:'These ____ my books.', opts:['is','am','are','be'], ans:2, exp:'these 是复数，配 are。'},
+          {q:'____ is my sister.', opts:['He','She','It','They'], ans:1, exp:'sister 是女性，主格用 She。'},
+          {q:'I have two ____.', opts:['watch','watchs','watches','watchies'], ans:2, exp:'watch 以 ch 结尾，复数加 -es：watches。'},
+          {q:'This pen is ____.', opts:['my','mine','me','I'], ans:1, exp:'空格后无名词，用名词性物主代词 mine。'},
+          {q:'There ____ a book and two pens on the desk.', opts:['is','are','am','be'], ans:0, exp:'there be 就近原则，靠近 a book 用 is。'}
+        ]
+      },
+      {
+        id:'en-tense', title:'时态与句型', intro:'一般现在时、一般疑问句与情景问答',
+        points:[
+          '一般现在时：第三人称单数动词加 -s/-es；常与 every day, often 等连用。',
+          '一般疑问句：Do/Does + 主语 + 动词原形；回答用 Yes, 主语 + do/does。',
+          'How old 问年龄，How much 问价格。'
+        ],
+        questions:[
+          {q:'He ____ to school at seven every day.', opts:['go','goes','going','went'], ans:1, exp:'he 是三单，every day 表一般现在时，go→goes。'},
+          {q:'—____ you like apples? —Yes, I do.', opts:['Do','Does','Are','Is'], ans:0, exp:'主语 you，助动词用 Do。'},
+          {q:'Is this your ruler? 正确的回答是（ ）', opts:['Yes, it is.','Yes, this is.','No, it is.','Yes, I do.'], ans:0, exp:'一般疑问句回答用 it 指代 this。'},
+          {q:'big 的反义词是（ ）', opts:['small','tall','long','new'], ans:0, exp:'big 大的，反义词 small 小的。'},
+          {q:'—How ____ are you? —I\'m twelve.', opts:['much','old','many','long'], ans:1, exp:'How old 问年龄。'}
+        ]
+      },
+      {
+        id:'en-reading', title:'完形与情景运用', intro:'动词形式、介词搭配与语篇理解',
+        points:[
+          'like doing sth. 喜欢做某事；help sb. with sth. 帮助某人做某事。',
+          '时间介词：on 用于具体某天早上/星期几，in 用于月份季节，at 用于时刻。',
+          '语篇填空先通读，再根据主谓一致和搭配判断。'
+        ],
+        questions:[
+          {q:'I like ____ basketball after school.', opts:['play','playing','plays','played'], ans:1, exp:'like doing sth. 喜欢做某事。'},
+          {q:'My mother often ____ delicious food for us.', opts:['cook','cooks','cooking','cooked'], ans:1, exp:'mother 三单，often 表一般现在时，cook→cooks。'},
+          {q:'Tom is good at English, so he often helps others ____ it.', opts:['with','on','in','to'], ans:0, exp:'help sb. with sth. 固定搭配。'},
+          {q:'We have math ____ Monday morning.', opts:['in','on','at','for'], ans:1, exp:'具体某一天的早上用 on。'},
+          {q:'The classroom ____ clean and tidy.', opts:['look','looks','looking','looked'], ans:1, exp:'classroom 三单，一般现在时，look→looks。'}
+        ]
+      }
+    ]
+  }
+};
+
+/* ==================== 状态与本地存储 ==================== */
+const LS_PROG='q7_progress', LS_WRONG='q7_wrong';
+let progress = JSON.parse(localStorage.getItem(LS_PROG)||'{}');
+let wrong = JSON.parse(localStorage.getItem(LS_WRONG)||'[]');
+function save(){ localStorage.setItem(LS_PROG,JSON.stringify(progress)); localStorage.setItem(LS_WRONG,JSON.stringify(wrong)); }
+
+const SUBJ_KEYS = ['math','chinese','english'];
+const $app = document.getElementById('app');
+
+/* ==================== 路由 ==================== */
+function route(){
+  const hash = location.hash || '#/home';
+  const parts = hash.replace('#/','').split('/');
+  if(parts[0]==='wrong'){ renderWrong(); return; }
+  if(parts[0]==='quiz'){ renderQuiz(parts[1],parts[2]); return; }
+  if(SUBJ_KEYS.includes(parts[0])){ renderSubject(parts[0]); return; }
+  renderHome();
+}
+
+/* ==================== 首页 ==================== */
+function renderHome(){
+  let totalQ=0, totalOk=0, done=0;
+  SUBJ_KEYS.forEach(k=>{
+    DATA[k].topics.forEach(t=>{
+      const p=progress[t.id];
+      if(p&&p.answered>0){ done++; totalQ+=p.answered; totalOk+=p.correct; }
+    });
+  });
+  const acc = totalQ? Math.round(totalOk/totalQ*100) : 0;
+  let cards = SUBJ_KEYS.map(k=>{
+    const s=DATA[k];
+    const qn=s.topics.reduce((n,t)=>n+t.questions.length,0);
+    return `<a class="card" href="#/${k}">
+      <div class="ico">${s.ico}</div>
+      <h3>${s.name}</h3>
+      <p>共 ${s.topics.length} 个专题 · ${qn} 道专项练习</p>
+      <div class="meta">进入复习 →</div>
+    </a>`;
+  }).join('');
+  $app.innerHTML = `
+    <section class="hero">
+      <h1>七年级期末 · 三科冲刺复习</h1>
+      <p>人教版上册：知识点清单 + 专项刷题，即时判分、错题自动收录。</p>
+      <div class="stats">
+        <div class="stat"><div class="num">${done}</div><div class="lab">已练专题</div></div>
+        <div class="stat"><div class="num">${totalQ}</div><div class="lab">已答题数</div></div>
+        <div class="stat"><div class="num">${acc}%</div><div class="lab">总正确率</div></div>
+      </div>
+    </section>
+    <section class="cards">${cards}</section>`;
+  setActive('');
+}
+
+/* ==================== 科目专题页 ==================== */
+function renderSubject(k){
+  const s=DATA[k];
+  const topics=s.topics.map(t=>{
+    const p=progress[t.id];
+    const stat = p&&p.answered>0 ? `已答 ${p.answered} · 正确率 ${Math.round(p.correct/p.answered*100)}%` : '未练习';
+    const points=t.points.map(x=>`<li>${x}</li>`).join('');
+    return `<div class="topic">
+      <h3>${t.title}</h3>
+      <div class="intro">${t.intro}</div>
+      <div class="points"><ul>${points}</ul></div>
+      <div class="foot">
+        <span class="count">${t.questions.length} 题 · ${stat}</span>
+        <button class="btn sm" onclick="location.hash='#/quiz/${k}/${t.id}'">开始练习</button>
+      </div>
+    </div>`;
+  }).join('');
+  $app.innerHTML = `
+    <div class="page-head">
+      <a class="back" href="#/home">← 返回首页</a>
+      <h2>${s.ico} ${s.name}</h2>
+      <p>先复习知识点，再进入专项练习。</p>
+    </div>
+    ${topics}`;
+  setActive(k);
+}
+
+/* ==================== 答题页 ==================== */
+let quizState=null;
+function renderQuiz(k,tid){
+  const s=DATA[k]; const t=s.topics.find(x=>x.id===tid);
+  if(!t){ location.hash='#/home'; return; }
+  quizState = {k,tid,answers:Array(t.questions.length).fill(null),locked:Array(t.questions.length).fill(false),submitted:false};
+  renderQuizBody();
+  setActive(k);
+}
+
+function renderQuizBody(){
+  const {k,tid,answers,locked,submitted}=quizState;
+  const s=DATA[k]; const t=s.topics.find(x=>x.id===tid);
+  const cards=t.questions.map((q,qi)=>{
+    const opts=q.opts.map((o,oi)=>{
+      let cls='opt';
+      if(submitted){
+        if(oi===q.ans) cls+=' correct';
+        else if(answers[qi]===oi) cls+=' wrong';
+      }else if(locked[qi]&&answers[qi]===oi){
+        cls+=' '+ (oi===q.ans?'correct':'wrong');
+      }
+      return `<button class="${cls}" ${submitted||locked[qi]?'disabled':''} onclick="pick(${oi})">
+        <span class="tag">${'ABCD'[oi]}</span><span>${o}</span>
+      </button>`;
+    }).join('');
+    const exp = submitted||locked[qi]
+      ? `<div class="explain"><b>解析：</b>${q.exp}</div>` : '';
+    return `<div class="question">
+      <div class="q"><span class="idx">${qi+1}.</span><span>${q.q}</span></div>
+      ${opts}
+      ${exp}
+    </div>`;
+  }).join('');
+
+  const answered=answers.filter(a=>a!==null).length;
+  let bar='';
+  if(!submitted){
+    bar=`<div class="quiz-bar">
+      <span class="prog">已答 ${answered}/${t.questions.length}</span>
+      <button class="btn" onclick="submitQuiz()">交卷</button>
+    </div>`;
+  }else{
+    const ok=answers.filter((a,i)=>a===t.questions[i].ans).length;
+    const rate=Math.round(ok/t.questions.length*100);
+    bar=`<div class="quiz-result">
+      <div class="score">${ok}/${t.questions.length}</div>
+      <div class="sub">正确率 ${rate}%${ok===t.questions.length?' · 全部答对，很棒！':''}</div>
+      <button class="btn ghost" onclick="location.hash='#/${k}'">返回专题</button>
+      <button class="btn" onclick="renderQuiz('${k}','${tid}')">再练一次</button>
+    </div>`;
+  }
+  $app.innerHTML=`<div class="page-head">
+    <a class="back" href="#/${k}">← 返回${s.name}</a>
+    <h2>${t.title} · 专项练习</h2>
+  </div>${bar}${cards}`;
+}
+
+function pick(oi){
+  let idx=quizState.locked.findIndex((l,i)=>!l);
+  if(idx<0) return;
+  const t=DATA[quizState.k].topics.find(x=>x.id===quizState.tid);
+  quizState.answers[idx]=oi;
+  quizState.locked[idx]=true;
+  if(oi!==t.questions[idx].ans) addWrong(idx);
+  renderQuizBody();
+  // 滚动到下一题
+  setTimeout(()=>{ const qs=document.querySelectorAll('.question'); if(qs[idx+1]) qs[idx+1].scrollIntoView({behavior:'smooth'}); },80);
+}
+
+function addWrong(idx){
+  const {k,tid}=quizState; const t=DATA[k].topics.find(x=>x.id===tid);
+  const q=t.questions[idx]; const picked=quizState.answers[idx];
+  if(wrong.some(w=>w.k===k&&w.tid===tid&&w.q===q.q)) return;
+  wrong.push({k,tid,title:t.title,q:q.q,opts:q.opts,ans:q.ans,exp:q.exp,picked});
+  save();
+}
+
+function submitQuiz(){
+  const {k,tid,answers}=quizState;
+  const t=DATA[k].topics.find(x=>x.id===tid);
+  const ok=answers.filter((a,i)=>a===t.questions[i].ans).length;
+  // 记录进度
+  const prev=progress[tid]||{answered:0,correct:0};
+  progress[tid]={answered:t.questions.length,correct:ok};
+  save();
+  quizState.submitted=true;
+  // 只把作答且答错的题收录错题本，未答题不记为错题
+  answers.forEach((a,i)=>{ if(a!==null && a!==t.questions[i].ans) addWrong(i); });
+  renderQuizBody();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ==================== 错题本 ==================== */
+function renderWrong(){
+  setActive('wrong');
+  if(wrong.length===0){
+    $app.innerHTML=`<div class="empty"><div class="ico">🎉</div>暂无错题，去做几道练习吧！</div>`;
+    return;
+  }
+  const items=wrong.map((w,i)=>{
+    const ans=w.opts[w.ans];
+    return `<div class="wrong-item">
+      <div class="q">【${w.title}】${w.q}</div>
+      <div class="ans">正确答案：${'ABCD'[w.ans]}. ${ans}</div>
+      <div class="exp">解析：${w.exp}</div>
+    </div>`;
+  }).join('');
+  $app.innerHTML=`<div class="page-head"><h2>📌 错题本（${wrong.length}）</h2><p>做错的题会自动收录，重做对应专题后可从这里核对。</p></div>${items}`;
+}
+
+/* ==================== 导航高亮 ==================== */
+function setActive(k){
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
+  const map={math:'#/math',chinese:'#/chinese',english:'#/english',wrong:'#/wrong'};
+  if(map[k]) document.querySelector(`.nav a[href="${map[k]}"]`).classList.add('active');
+}
+
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>
