@@ -101,6 +101,7 @@
   .topic.exam{border-left:3px solid #e07b39;background:linear-gradient(180deg,#fffdfa,#fff)}
   .badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:#fff1e6;color:#b45309;font-weight:700;margin-left:8px;vertical-align:middle}
   .topic .sub{font-size:12px;color:#b45309;margin-bottom:10px}
+  .topic .foot .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   details.pts{margin-bottom:12px}
   details.pts summary{cursor:pointer;font-size:13px;color:var(--blue-d);font-weight:700}
   details.pts ul{margin:10px 0 0;padding-left:18px}
@@ -138,7 +139,6 @@
     <a href="#/chinese">语文</a>
     <a href="#/english">英语</a>
     <a href="#/wrong">错题本</a>
-    <a href="xin-gainian.html">范文</a>
   </nav>
 </header>
 
@@ -249,7 +249,11 @@ function renderSubject(k){
       <details class="pts"><summary>本卷考点</summary><ul>${points}</ul></details>
       <div class="foot">
         <span class="count">${t.questions.length} 题 · ${statOf(t)}</span>
-        <button class="btn sm" onclick="location.hash='#/quiz/${k}/${t.id}'">开始练习</button>
+        <span class="acts">
+          <button class="btn sm" onclick="location.hash='#/quiz/${k}/${t.id}'">开始练习</button>
+          <button class="btn sm ghost" onclick="downloadPaper('${k}','${t.id}',false)">下载试卷</button>
+          <button class="btn sm ghost" onclick="downloadPaper('${k}','${t.id}',true)">下载答案</button>
+        </span>
       </div>
     </div>`;
   };
@@ -397,6 +401,39 @@ function setActive(k){
   document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
   const map={math:'#/math',chinese:'#/chinese',english:'#/english',wrong:'#/wrong'};
   if(map[k]) document.querySelector(`.nav a[href="${map[k]}"]`).classList.add('active');
+}
+
+
+function downloadPaper(k,tid,withAns){
+  const s=DATA[k]; const t=s.topics.find(x=>x.id===tid);
+  if(!t) return;
+  const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const L='ABCD';
+  const rows=t.questions.map((q,i)=>{
+    const opts=(q.opts||[]).map((o,oi)=>`<div style="margin:4px 0 4px 18px">${L[oi]}. ${esc(o)}</div>`).join('');
+    let ans='';
+    if(withAns){
+      const ao=q.opts&&q.opts.length?` ${L[q.ans]}. ${esc(q.opts[q.ans])}`:'';
+      ans=`<div style="margin:6px 0 2px 0;color:#1557c0"><b>答案：</b>${ao}</div>`+
+           `<div style="margin:2px 0 10px 0;color:#5b6678;font-size:12px"><b>解析：</b>${esc(q.exp||'')}</div>`;
+    }
+    return `<div style="margin:14px 0">
+      <div><b>${i+1}.</b> ${esc(q.q)}</div>${opts}${ans}
+    </div>`;
+  }).join('');
+  const head=`<h2 style="text-align:center">${esc(t.title)}</h2>
+    <p style="text-align:center;color:#5b6678">${esc(t.meta||'')} · ${t.questions.length} 题${withAns?' · 答案版':' · 学生版'}</p>
+    <p style="color:#5b6678">姓名：__________　班级：__________　得分：__________</p><hr/>`;
+  const body=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+    <head><meta charset="utf-8"><style>body{font-family:'Microsoft YaHei',sans-serif;font-size:14px;line-height:1.7}h2{font-size:18px}</style></head>
+    <body>${head}${rows}</body></html>`;
+  const blob=new Blob(['\ufeff',body],{type:'application/msword;charset=utf-8'});
+  const a=document.createElement('a');
+  const safe=(t.title||'paper').replace(/[\\/:*?"<>|]/g,'');
+  a.href=URL.createObjectURL(blob);
+  a.download=`${s.name}-${safe}-${withAns?'答案版':'试卷'}.doc`;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
 }
 
 window.addEventListener('hashchange',route);
