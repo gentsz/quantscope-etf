@@ -54,7 +54,7 @@ button.secondary { background: var(--panel-2); color: var(--text); border: 1px s
 main { max-width: 1280px; margin: 0 auto; padding: 0 30px 34px; }
 
 .toolbar { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 12px 0 18px; }
-.chips, .range-group { display: flex; gap: 10px; flex-wrap: wrap; }
+.chips, .range-group { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .chip, .range-chip {
   background: var(--panel);
   color: var(--text);
@@ -160,6 +160,11 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
 .badge.caution { background: rgba(251, 113, 133, 0.16); color: var(--red); border: 1px solid rgba(251, 113, 133, 0.35); }
 
 .note { margin-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+.heatmap-panel table { min-width: 760px; }
+.heat { font-weight: 700; border-radius: 10px; }
+.heat.up { color: var(--green); }
+.heat.down { color: var(--red); }
 
 @media (max-width: 1080px) {
   .dashboard-grid { grid-template-columns: 1fr; }

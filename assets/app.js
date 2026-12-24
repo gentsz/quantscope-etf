@@ -18,14 +18,35 @@ const FUNDS = [
   { code: "159577", name: "美国50ETF汇添富", group: "标普500", color: "#fb923c" },
 ];
 
+const RANGES = [
+  { key: "day", label: "1日", days: 1, mode: "minute" },
+  { key: "week", label: "1周", days: 5 },
+  { key: "month", label: "1月", days: 20 },
+  { key: "quarter", label: "1季度", days: 60 },
+  { key: "year", label: "1年", days: 250 },
+  { key: "two-year", label: "2年", days: 500 },
+  { key: "three-year", label: "3年", days: 750 },
+];
+
+const PERIODS = [
+  { key: "week", label: "1周", days: 5 },
+  { key: "month", label: "1月", days: 20 },
+  { key: "quarter", label: "1季度", days: 60 },
+  { key: "year", label: "1年", days: 250 },
+  { key: "two-year", label: "2年", days: 500 },
+  { key: "three-year", label: "3年", days: 750 },
+];
+
 const state = {
   quotes: new Map(),
   histories: {},
+  intraday: {},
   navs: {},
   rsi: {},
   signals: {},
   group: "all",
-  days: 120,
+  rangeKey: "month",
+  days: 20,
   activeCode: null,
 };
 
@@ -55,6 +76,10 @@ function toFloat(value) {
 
 function visibleFunds() {
   return FUNDS.filter(f => state.group === "all" || f.group === state.group);
+}
+
+function currentRange() {
+  return RANGES.find(r => r.key === state.rangeKey) || RANGES[2];
 }
 
 async function fetchQuotes() {
@@ -96,7 +121,7 @@ async function fetchQuotes() {
   return quotes;
 }
 
-async function fetchHistory(code, days = 120) {
+async function fetchHistory(code, days = 750) {
   const symbol = marketPrefix(code) + code;
   const resp = await fetch(`https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=${symbol},day,,,${days},qfq`);
   if (!resp.ok) throw new Error(`${code} 历史行情请求失败`);
@@ -111,6 +136,26 @@ async function fetchHistory(code, days = 120) {
     low: toFloat(row[4]),
     volume: toFloat(row[5]),
   }));
+}
+
+async function fetchIntraday(code) {
+  const symbol = marketPrefix(code) + code;
+  try {
+    const resp = await fetch(`https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?param=${symbol},m1,,320`);
+    if (!resp.ok) throw new Error(`${code} 分钟线请求失败`);
+    const payload = await resp.json();
+    const data = (payload.data || {})[symbol] || {};
+    const rows = data.m1 || [];
+    if (rows.length >= 2) {
+      return rows.filter(row => row.length >= 3).map(row => ({
+        date: `${row[0].slice(8, 10)}:${row[0].slice(10, 12)}`,
+        close: toFloat(row[2]),
+      }));
+    }
+  } catch {
+    // 分钟线不可用时退回最近两个日线点，保证 1 日区间仍有走势。
+  }
+  return (state.histories[code] || []).slice(-2).map(row => ({ date: row.date, close: row.close }));
 }
 
 function fetchNav(code) {
@@ -194,8 +239,14 @@ function evaluateFund(fund) {
   return { score, signal, label, ma5, ma10, ma20, rsi: rsiValue };
 }
 
-function slicedHistory(code) {
-  return (state.histories[code] || []).slice(-state.days);
+function slicedRows(code) {
+  const range = currentRange();
+  if (range.mode === "minute") return state.intraday[code] || [];
+  return (state.histories[code] || []).slice(-range.days);
+}
+
+function closesOf(rows) {
+  return rows.map(x => x.close).filter(x => x !== null);
 }
 
 function alignSeries(rows, dates, key) {
@@ -210,7 +261,13 @@ function normalizeSeries(series) {
 }
 
 function periodReturn(fund) {
-  const closes = slicedHistory(fund.code).map(x => x.close).filter(x => x !== null);
+  const closes = closesOf(slicedRows(fund.code));
+  if (closes.length < 2) return null;
+  return closes[closes.length - 1] / closes[0] - 1;
+}
+
+function returnForDays(code, days) {
+  const closes = closesOf((state.histories[code] || []).slice(-days));
   if (closes.length < 2) return null;
   return closes[closes.length - 1] / closes[0] - 1;
 }
@@ -226,11 +283,14 @@ async function load() {
   try {
     state.quotes = await fetchQuotes();
     await Promise.all(FUNDS.map(async f => {
-      const history = await fetchHistory(f.code, 120);
+      const history = await fetchHistory(f.code, 750);
       state.histories[f.code] = history;
       state.rsi[f.code] = rsi(history.map(x => x.close).filter(x => x !== null));
     }));
     FUNDS.forEach(f => { state.signals[f.code] = evaluateFund(f); });
+    await Promise.all(FUNDS.map(async f => {
+      state.intraday[f.code] = await fetchIntraday(f.code);
+    }));
     render();
     $("status").textContent = "行情与历史走势已加载，正在补充基金净值……";
     for (const f of FUNDS) {
@@ -255,6 +315,7 @@ function render() {
   renderPriceChart();
   renderPremiumChart();
   renderNavChart();
+  renderPeriodTable();
   renderTable();
 }
 
@@ -276,7 +337,7 @@ function renderMetrics() {
   const avgPremium = rows.reduce((sum, x) => sum + (x.quote.premium_iopv || 0), 0) / rows.length;
 
   const cards = [
-    { label: "区间平均涨跌", value: pct(avgReturn), sub: `近 ${state.days} 个交易日归一价格平均表现`, cls: cls(avgReturn) },
+    { label: "区间平均涨跌", value: pct(avgReturn), sub: `${currentRange().label} 归一价格平均表现`, cls: cls(avgReturn) },
     { label: "区间最强", value: best?.fund.name || "--", sub: best ? `区间 ${pct(best.returnRate)}` : "", cls: cls(best?.returnRate) },
     { label: "今日平均涨跌", value: pct(avgChange), sub: "按场内最新报价的今日涨跌幅计算", cls: cls(avgChange) },
     { label: "平均 IOPV 溢价", value: pct(avgPremium), sub: "溢价越高，价格偏离参考净值的风险越大", cls: cls(avgPremium) },
@@ -335,11 +396,12 @@ function renderPriceChart() {
   const svg = $("priceChart");
   svg.innerHTML = "";
   const funds = visibleFunds();
-  $("chartMeta").textContent = `近 ${state.days} 个交易日 · ${funds.length} 只`;
-  const dates = allDates(funds.map(f => slicedHistory(f.code)), "close");
+  const range = currentRange();
+  $("chartMeta").textContent = `${range.label} · ${funds.length} 只`;
+  const dates = allDates(funds.map(f => slicedRows(f.code)), "close");
   const seriesByFund = funds.map(f => ({
     fund: f,
-    series: normalizeSeries(alignSeries(slicedHistory(f.code), dates, "close")),
+    series: normalizeSeries(alignSeries(slicedRows(f.code), dates, "close")),
   }));
   const values = [...seriesByFund.flatMap(s => s.series.map(x => x.value)).filter(v => v !== null), 100];
   if (!dates.length || !values.length) return;
@@ -380,7 +442,7 @@ function renderPriceChart() {
 
   [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => {
     const text = add("text", { x: x(i), y: H - 14, fill: "#93a5bf", "font-size": 11, "text-anchor": "middle" });
-    text.textContent = dates[i]?.slice(5) || "";
+    text.textContent = range.mode === "minute" ? dates[i] || "" : dates[i]?.slice(5) || "";
   });
 }
 
@@ -442,6 +504,39 @@ function renderNavChart() {
   });
 }
 
+function heatStyle(value) {
+  if (value === null || value === undefined) return { background: "transparent" };
+  const magnitude = Math.min(Math.abs(value), 0.55);
+  const opacity = 0.08 + magnitude * 0.55;
+  return value >= 0
+    ? { background: `rgba(52, 211, 153, ${opacity.toFixed(2)})` }
+    : { background: `rgba(251, 113, 133, ${opacity.toFixed(2)})` };
+}
+
+function styleText(style) {
+  return Object.entries(style).map(([k, v]) => `${k}:${v}`).join(";");
+}
+
+function renderPeriodTable() {
+  const rows = visibleFunds()
+    .map(fund => ({
+      fund,
+      quote: state.quotes.get(fund.code),
+      periods: Object.fromEntries(PERIODS.map(p => [p.key, returnForDays(fund.code, p.days)])),
+    }))
+    .filter(x => x.quote)
+    .sort((a, b) => (b.periods.year || -999) - (a.periods.year || -999));
+
+  $("periodRows").innerHTML = rows.map(row => `
+    <tr>
+      <td><span class="dot" style="background:${row.fund.color}"></span><span class="fund-name">${row.quote.name}</span><span class="fund-code">${row.fund.code}</span></td>
+      ${PERIODS.map(p => {
+        const value = row.periods[p.key];
+        return `<td class="heat ${cls(value)}" style="${styleText(heatStyle(value))}">${pct(value)}</td>`;
+      }).join("")}
+    </tr>`).join("");
+}
+
 function renderTable() {
   const rows = metricRows().sort((a, b) => (b.returnRate || -999) - (a.returnRate || -999));
   $("fundRows").innerHTML = rows.map(({ fund, quote, signal, returnRate }) => {
@@ -478,7 +573,9 @@ document.querySelectorAll(".range-chip").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".range-chip").forEach(x => x.classList.remove("active"));
     btn.classList.add("active");
-    state.days = Number(btn.dataset.days);
+    const range = RANGES.find(r => r.key === btn.dataset.key) || RANGES[2];
+    state.rangeKey = range.key;
+    state.days = range.days;
     render();
   });
 });
