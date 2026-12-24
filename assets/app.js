@@ -489,12 +489,12 @@ function renderPriceChart() {
 
   for (let i = 0; i <= 4; i++) {
     const yy = pad + i * ((H - pad * 2) / 4);
-    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "rgba(148,163,184,0.16)" });
-    const text = add("text", { x: 8, y: yy + 4, fill: "#93a5bf", "font-size": 11 });
+    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "rgba(0,0,0,0.10)" });
+    const text = add("text", { x: 8, y: yy + 4, fill: "#6e6e73", "font-size": 11 });
     text.textContent = (min + (max - min) * i / 4).toFixed(1);
   }
 
-  const baseline = add("line", { x1: pad, y1: y(100), x2: W - pad, y2: y(100), stroke: "rgba(251,191,36,0.45)", "stroke-dasharray": "6 6" });
+  const baseline = add("line", { x1: pad, y1: y(100), x2: W - pad, y2: y(100), stroke: "rgba(147,73,0,0.35)", "stroke-dasharray": "6 6" });
   baseline.setAttribute("data-base", "100");
 
   seriesByFund.forEach(({ fund, series }) => {
@@ -515,7 +515,7 @@ function renderPriceChart() {
   });
 
   [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => {
-    const text = add("text", { x: x(i), y: H - 14, fill: "#93a5bf", "font-size": 11, "text-anchor": "middle" });
+    const text = add("text", { x: x(i), y: H - 14, fill: "#6e6e73", "font-size": 11, "text-anchor": "middle" });
     text.textContent = range.mode === "minute" ? dates[i] || "" : dates[i]?.slice(5) || "";
   });
 }
@@ -537,10 +537,10 @@ function renderPremiumChart() {
     const y = padTop + i * rowH;
     const premium = row.quote.premium_iopv * 100;
     const bar = Math.max(premium / max * barW, 2);
-    const name = add("text", { x: 0, y: y + 13, fill: "#e8eef8", "font-size": 11 });
+    const name = add("text", { x: 0, y: y + 13, fill: "#1d1d1f", "font-size": 11 });
     name.textContent = row.fund.code;
     add("rect", { x: labelW, y: y + 4, width: bar, height: 10, rx: 5, fill: row.fund.color, opacity: state.activeCode && state.activeCode !== row.fund.code ? 0.25 : 1 });
-    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#93a5bf", "font-size": 11 });
+    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#6e6e73", "font-size": 11 });
     value.textContent = premium.toFixed(1) + "%";
   });
 }
@@ -583,8 +583,8 @@ function heatStyle(value) {
   const magnitude = Math.min(Math.abs(value), 0.55);
   const opacity = 0.08 + magnitude * 0.55;
   return value >= 0
-    ? { background: `rgba(52, 211, 153, ${opacity.toFixed(2)})` }
-    : { background: `rgba(251, 113, 133, ${opacity.toFixed(2)})` };
+    ? { background: `rgba(36, 138, 61, ${opacity.toFixed(2)})` }
+    : { background: `rgba(215, 0, 21, ${opacity.toFixed(2)})` };
 }
 
 function styleText(style) {
