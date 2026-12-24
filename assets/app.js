@@ -25,6 +25,8 @@ const state = {
   rsi: {},
   signals: {},
   group: "all",
+  days: 120,
+  activeCode: null,
 };
 
 function fmt(n, digits = 3) {
@@ -192,6 +194,10 @@ function evaluateFund(fund) {
   return { score, signal, label, ma5, ma10, ma20, rsi: rsiValue };
 }
 
+function slicedHistory(code) {
+  return (state.histories[code] || []).slice(-state.days);
+}
+
 function alignSeries(rows, dates, key) {
   const map = new Map(rows.map(r => [r.date, r[key]]));
   return dates.map(date => ({ date, value: map.has(date) ? map.get(date) : null }));
@@ -203,6 +209,12 @@ function normalizeSeries(series) {
   return series.map(x => ({ ...x, value: x.value === null ? null : x.value / base * 100 }));
 }
 
+function periodReturn(fund) {
+  const closes = slicedHistory(fund.code).map(x => x.close).filter(x => x !== null);
+  if (closes.length < 2) return null;
+  return closes[closes.length - 1] / closes[0] - 1;
+}
+
 function allDates(rowsList, key) {
   const dates = new Set();
   rowsList.forEach(rows => rows.forEach(r => dates.add(r.date)));
@@ -210,7 +222,7 @@ function allDates(rowsList, key) {
 }
 
 async function load() {
-  $("status").textContent = "正在加载公开行情与历史行情……";
+  $("status").textContent = "正在加载公开行情与历史走势……";
   try {
     state.quotes = await fetchQuotes();
     await Promise.all(FUNDS.map(async f => {
@@ -237,33 +249,42 @@ async function load() {
 }
 
 function render() {
-  renderSummary();
+  renderMetrics();
+  renderLegend($("priceLegend"), visibleFunds());
+  renderRank();
   renderPriceChart();
   renderPremiumChart();
   renderNavChart();
   renderTable();
 }
 
-function renderSummary() {
-  const list = visibleFunds()
-    .map(f => ({ fund: f, quote: state.quotes.get(f.code), signal: state.signals[f.code] }))
-    .filter(x => x.quote && x.signal);
-  const bull = list.filter(x => x.signal.signal === "bull");
-  const neutral = list.filter(x => x.signal.signal === "neutral");
-  const caution = list.filter(x => x.signal.signal === "caution");
-  const avgScore = list.length ? list.reduce((sum, x) => sum + x.signal.score, 0) / list.length : null;
-  const avgPremium = list.length ? list.reduce((sum, x) => sum + (x.quote.premium_iopv || 0), 0) / list.length : null;
-  const strongest = [...list].sort((a, b) => b.signal.score - a.signal.score)[0];
+function metricRows() {
+  return visibleFunds()
+    .map(f => ({ fund: f, quote: state.quotes.get(f.code), returnRate: periodReturn(f), signal: state.signals[f.code] }))
+    .filter(x => x.quote);
+}
+
+function renderMetrics() {
+  const rows = metricRows();
+  if (!rows.length) {
+    $("metrics").innerHTML = "";
+    return;
+  }
+  const avgReturn = rows.reduce((sum, x) => sum + (x.returnRate || 0), 0) / rows.length;
+  const best = [...rows].sort((a, b) => (b.returnRate || -999) - (a.returnRate || -999))[0];
+  const avgChange = rows.reduce((sum, x) => sum + (x.quote.change_pct || 0), 0) / rows.length / 100;
+  const avgPremium = rows.reduce((sum, x) => sum + (x.quote.premium_iopv || 0), 0) / rows.length;
+
   const cards = [
-    { label: "偏多观察", value: String(bull.length), sub: strongest && strongest.signal.signal === "bull" ? strongest.fund.name : "趋势与均线相对占优" },
-    { label: "中性观望", value: String(neutral.length), sub: "信号未形成明确方向" },
-    { label: "偏谨慎", value: String(caution.length), sub: "趋势、RSI 或溢价风险扣分较多" },
-    { label: "平均信号分", value: avgScore === null ? "--" : fmt(avgScore, 1), sub: `平均溢价 ${pct(avgPremium)}；分数仅作规则参考` },
+    { label: "区间平均涨跌", value: pct(avgReturn), sub: `近 ${state.days} 个交易日归一价格平均表现`, cls: cls(avgReturn) },
+    { label: "区间最强", value: best?.fund.name || "--", sub: best ? `区间 ${pct(best.returnRate)}` : "", cls: cls(best?.returnRate) },
+    { label: "今日平均涨跌", value: pct(avgChange), sub: "按场内最新报价的今日涨跌幅计算", cls: cls(avgChange) },
+    { label: "平均 IOPV 溢价", value: pct(avgPremium), sub: "溢价越高，价格偏离参考净值的风险越大", cls: cls(avgPremium) },
   ];
-  $("summary").innerHTML = cards.map(c => `
-    <article class="card">
+  $("metrics").innerHTML = cards.map(c => `
+    <article class="metric">
       <div class="label">${c.label}</div>
-      <div class="value">${c.value}</div>
+      <div class="value ${c.cls || ""}">${c.value}</div>
       <div class="sub">${c.sub}</div>
     </article>`).join("");
 }
@@ -281,35 +302,64 @@ function setupSvg(svg) {
 
 function renderLegend(el, funds) {
   el.innerHTML = funds.map(f => `
-    <span class="legend-item"><span class="dot" style="background:${f.color}"></span>${f.code} ${f.name}</span>
-  `).join("");
+    <span class="legend-item ${state.activeCode === f.code ? "active" : ""}" data-code="${f.code}">
+      <span class="dot" style="background:${f.color}"></span>${f.code} ${f.name}
+    </span>`).join("");
+  el.querySelectorAll(".legend-item").forEach(item => {
+    item.addEventListener("click", () => toggleActive(item.dataset.code));
+  });
+}
+
+function toggleActive(code) {
+  state.activeCode = state.activeCode === code ? null : code;
+  render();
+}
+
+function renderRank() {
+  const rows = metricRows().sort((a, b) => (b.returnRate || -999) - (a.returnRate || -999));
+  $("rankList").innerHTML = rows.map((row, i) => `
+    <li class="rank-item ${state.activeCode === row.fund.code ? "active" : ""}" data-code="${row.fund.code}">
+      <span class="rank-no">${String(i + 1).padStart(2, "0")}</span>
+      <span class="rank-main">
+        <span class="rank-name"><span class="dot" style="background:${row.fund.color}"></span>${row.fund.name}<span class="rank-code">${row.fund.code}</span></span>
+        <div class="rank-meta">溢价 ${pct(row.quote.premium_iopv)} · RSI ${row.signal.rsi === null ? "--" : fmt(row.signal.rsi, 1)}</div>
+      </span>
+      <span class="rank-return ${cls(row.returnRate)}">${pct(row.returnRate)}</span>
+    </li>`).join("");
+  $("rankList").querySelectorAll(".rank-item").forEach(item => {
+    item.addEventListener("click", () => toggleActive(item.dataset.code));
+  });
 }
 
 function renderPriceChart() {
   const svg = $("priceChart");
   svg.innerHTML = "";
   const funds = visibleFunds();
-  renderLegend($("priceLegend"), funds);
-  const dates = allDates(funds.map(f => state.histories[f.code] || []), "close");
+  $("chartMeta").textContent = `近 ${state.days} 个交易日 · ${funds.length} 只`;
+  const dates = allDates(funds.map(f => slicedHistory(f.code)), "close");
   const seriesByFund = funds.map(f => ({
     fund: f,
-    series: normalizeSeries(alignSeries(state.histories[f.code] || [], dates, "close")),
+    series: normalizeSeries(alignSeries(slicedHistory(f.code), dates, "close")),
   }));
-  const values = seriesByFund.flatMap(s => s.series.map(x => x.value)).filter(v => v !== null);
+  const values = [...seriesByFund.flatMap(s => s.series.map(x => x.value)).filter(v => v !== null), 100];
   if (!dates.length || !values.length) return;
 
-  const W = 960, H = 380, pad = 46;
-  const min = Math.min(...values), max = Math.max(...values);
+  const W = 960, H = 430, pad = 48;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
   const x = i => pad + i * ((W - pad * 2) / Math.max(dates.length - 1, 1));
   const y = v => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
   const { add } = setupSvg(svg);
 
   for (let i = 0; i <= 4; i++) {
     const yy = pad + i * ((H - pad * 2) / 4);
-    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "#2d3b55" });
-    const text = add("text", { x: 8, y: yy + 4, fill: "#9fb0c7", "font-size": 11 });
+    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "rgba(148,163,184,0.16)" });
+    const text = add("text", { x: 8, y: yy + 4, fill: "#93a5bf", "font-size": 11 });
     text.textContent = (min + (max - min) * i / 4).toFixed(1);
   }
+
+  const baseline = add("line", { x1: pad, y1: y(100), x2: W - pad, y2: y(100), stroke: "rgba(251,191,36,0.45)", "stroke-dasharray": "6 6" });
+  baseline.setAttribute("data-base", "100");
 
   seriesByFund.forEach(({ fund, series }) => {
     let d = "", pen = false;
@@ -318,11 +368,18 @@ function renderPriceChart() {
       d += `${pen ? " L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`;
       pen = true;
     });
-    add("path", { d, fill: "none", stroke: fund.color, "stroke-width": 2.2 });
+    const dim = state.activeCode && state.activeCode !== fund.code;
+    add("path", {
+      d,
+      fill: "none",
+      stroke: fund.color,
+      "stroke-width": state.activeCode === fund.code ? 3 : 2,
+      opacity: dim ? 0.16 : 1,
+    });
   });
 
   [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => {
-    const text = add("text", { x: x(i), y: H - 12, fill: "#9fb0c7", "font-size": 11, "text-anchor": "middle" });
+    const text = add("text", { x: x(i), y: H - 14, fill: "#93a5bf", "font-size": 11, "text-anchor": "middle" });
     text.textContent = dates[i]?.slice(5) || "";
   });
 }
@@ -344,10 +401,10 @@ function renderPremiumChart() {
     const y = padTop + i * rowH;
     const premium = row.quote.premium_iopv * 100;
     const bar = Math.max(premium / max * barW, 2);
-    const name = add("text", { x: 0, y: y + 13, fill: "#e5edf7", "font-size": 11 });
+    const name = add("text", { x: 0, y: y + 13, fill: "#e8eef8", "font-size": 11 });
     name.textContent = row.fund.code;
-    add("rect", { x: labelW, y: y + 4, width: bar, height: 10, rx: 5, fill: row.fund.color });
-    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#9fb0c7", "font-size": 11 });
+    add("rect", { x: labelW, y: y + 4, width: bar, height: 10, rx: 5, fill: row.fund.color, opacity: state.activeCode && state.activeCode !== row.fund.code ? 0.25 : 1 });
+    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#93a5bf", "font-size": 11 });
     value.textContent = premium.toFixed(1) + "%";
   });
 }
@@ -356,7 +413,7 @@ function renderNavChart() {
   const svg = $("navChart");
   svg.innerHTML = "";
   const funds = visibleFunds();
-  renderLegend($("navLegend"), funds);
+  renderLegend($("navLegend"), []);
   const rowsList = funds.map(f => state.navs[f.code] || []);
   const dates = allDates(rowsList, "nav");
   const seriesByFund = funds.map(f => ({
@@ -367,7 +424,8 @@ function renderNavChart() {
   if (!dates.length || !values.length) return;
 
   const W = 460, H = 260, pad = 34;
-  const min = Math.min(...values), max = Math.max(...values);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
   const x = i => pad + i * ((W - pad * 2) / Math.max(dates.length - 1, 1));
   const y = v => H - pad - ((v - min) / (max - min || 1)) * (H - pad * 2);
   const { add } = setupSvg(svg);
@@ -379,18 +437,16 @@ function renderNavChart() {
       d += `${pen ? " L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`;
       pen = true;
     });
-    add("path", { d, fill: "none", stroke: fund.color, "stroke-width": 1.8 });
+    const dim = state.activeCode && state.activeCode !== fund.code;
+    add("path", { d, fill: "none", stroke: fund.color, "stroke-width": 1.8, opacity: dim ? 0.2 : 1 });
   });
 }
 
 function renderTable() {
-  const rows = visibleFunds()
-    .map(f => ({ fund: f, quote: state.quotes.get(f.code), signal: state.signals[f.code] }))
-    .filter(x => x.quote && x.signal);
-  $("fundRows").innerHTML = rows.map(({ fund, quote, signal }) => {
+  const rows = metricRows().sort((a, b) => (b.returnRate || -999) - (a.returnRate || -999));
+  $("fundRows").innerHTML = rows.map(({ fund, quote, signal, returnRate }) => {
     const navRows = state.navs[fund.code] || [];
     const navDate = navRows.length ? navRows[navRows.length - 1].date : "--";
-    const rsiValue = state.rsi[fund.code];
     return `
       <tr>
         <td><span class="dot" style="background:${fund.color}"></span><span class="fund-name">${quote.name}</span><span class="fund-code">${fund.code}</span></td>
@@ -400,12 +456,13 @@ function renderTable() {
         <td>${fmt(quote.iopv)}</td>
         <td>${fmt(quote.nav)}<div class="group-tag">${navDate}</div></td>
         <td class="${cls(quote.premium_iopv)}">${pct(quote.premium_iopv)}</td>
+        <td class="${cls(returnRate)}">${pct(returnRate)}</td>
         <td><span class="badge ${signal.signal}">${signal.label} · ${signal.score}</span></td>
-        <td>${rsiValue === null ? "--" : fmt(rsiValue, 1)}</td>
+        <td>${signal.rsi === null ? "--" : fmt(signal.rsi, 1)}</td>
       </tr>`;
   }).join("");
 
-  $("note").textContent = "信号由均线趋势、RSI、溢价率和当日涨跌按固定规则打分生成，仅用于观察强弱与风险，不等于买入、卖出或持有建议。QDII 净值通常滞后披露；IOPV 为盘中参考净值，底层海外市场休市时可能更新不及时。本看板仅整理公开信息，不构成投资建议。";
+  $("note").textContent = "页面以公开行情和净值数据绘制走势对比；信号由均线趋势、RSI、溢价率和当日涨跌按固定规则生成，仅用于观察强弱与风险，不等于买入、卖出或持有建议。QDII 净值通常滞后披露；IOPV 为盘中参考净值，底层海外市场休市时可能更新不及时。本看板不构成投资建议。";
 }
 
 document.querySelectorAll(".chip").forEach(btn => {
@@ -413,6 +470,15 @@ document.querySelectorAll(".chip").forEach(btn => {
     document.querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
     btn.classList.add("active");
     state.group = btn.dataset.group;
+    render();
+  });
+});
+
+document.querySelectorAll(".range-chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".range-chip").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    state.days = Number(btn.dataset.days);
     render();
   });
 });

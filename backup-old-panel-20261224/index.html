@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tick-stock-panel</title>
+  <link rel="stylesheet" href="assets/style.css?v=5">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>tick-stock-panel</h1>
+      <p>纳指 / 标普 QDII ETF 行情对比：归一走势、净值走势、溢价率与指标并排展示</p>
+    </div>
+    <div class="search">
+      <button id="refreshBtn" class="secondary">刷新数据</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="groupChips" class="chips">
+      <button class="chip active" data-group="all">全部</button>
+      <button class="chip" data-group="纳指100">纳斯达克100</button>
+      <button class="chip" data-group="纳指科技">纳指科技</button>
+      <button class="chip" data-group="标普500">标普500 / 美国50</button>
+    </section>
+
+    <section id="status" class="status">正在加载公开行情与净值数据……</section>
+    <section id="summary" class="cards"></section>
+
+    <section class="panel rules-panel">
+      <div class="panel-title"><h2>信号规则与风险口径</h2><span>规则打分，不输出买卖指令</span></div>
+      <div class="rule-grid">
+        <div><b>趋势</b><span>收盘价相对 MA5、MA10、MA20 的位置，以及均线排列。</span></div>
+        <div><b>强弱</b><span>RSI14 处于过热、偏弱或中性区间；过热和偏弱都会扣分。</span></div>
+        <div><b>溢价风险</b><span>场内价格相对 IOPV 溢价越高，风险扣分越多。</span></div>
+        <div><b>信号分档</b><span>≥15 偏多观察；-15 到 15 中性观望；≤-15 偏谨慎。</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <h2>近 120 个交易日场内价格归一走势（起点 = 100）</h2>
+        <span>统一口径，便于比较涨幅差异</span>
+      </div>
+      <div id="priceLegend" class="legend"></div>
+      <svg id="priceChart" viewBox="0 0 960 380" role="img" aria-label="场内价格归一走势图"></svg>
+    </section>
+
+    <section class="grid-two">
+      <section class="panel">
+        <div class="panel-title"><h2>最新溢价率（对 IOPV）</h2><span>横向条形对比</span></div>
+        <svg id="premiumChart" viewBox="0 0 460 340" role="img" aria-label="溢价率条形图"></svg>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><h2>基金净值归一走势</h2><span>QDII 净值通常滞后披露</span></div>
+        <div id="navLegend" class="legend"></div>
+        <svg id="navChart" viewBox="0 0 460 260" role="img" aria-label="净值归一走势图"></svg>
+      </section>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><h2>基金明细与技术指标</h2><span>点击上方分组可筛选</span></div>
+      <div class="table-wrap">
+        <table id="fundTable">
+          <thead>
+            <tr>
+              <th>基金</th><th>分组</th><th>最新价</th><th>涨跌幅</th><th>IOPV</th>
+              <th>最新净值</th><th>溢价率</th><th>信号</th><th>RSI14</th>
+            </tr>
+          </thead>
+          <tbody id="fundRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer id="note" class="note"></footer>
+  </main>
+
+  <script src="assets/app.js?v=5"></script>
+</body>
+</html>
