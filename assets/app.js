@@ -312,6 +312,7 @@ async function load() {
 
 function render() {
   renderMetrics();
+  renderDetail();
   renderLegend($("priceLegend"), visibleFunds());
   renderRank();
   renderPriceChart();
@@ -350,6 +351,77 @@ function renderMetrics() {
       <div class="value ${c.cls || ""}">${c.value}</div>
       <div class="sub">${c.sub}</div>
     </article>`).join("");
+}
+
+function detailRow() {
+  const rows = metricRows();
+  return rows.find(x => x.fund.code === state.activeCode) || rows[0];
+}
+
+function yearHighLow(code) {
+  const rows = (state.histories[code] || []).slice(-250);
+  const highs = rows.map(r => r.high ?? r.close).filter(v => v !== null);
+  const lows = rows.map(r => r.low ?? r.close).filter(v => v !== null);
+  if (!highs.length || !lows.length) return { high: null, low: null };
+  return { high: Math.max(...highs), low: Math.min(...lows) };
+}
+
+function renderDetail() {
+  const panel = $("detailPanel");
+  const row = detailRow();
+  if (!row) {
+    panel.innerHTML = "";
+    return;
+  }
+  const { fund, quote, signal, returnRate } = row;
+  const range = currentRange();
+  const hl = yearHighLow(fund.code);
+  const periodData = PERIODS.map(p => ({ ...p, value: returnForDays(fund.code, p.days) }));
+  const maxAbs = Math.max(...periodData.map(p => Math.abs(p.value || 0)), 0.001);
+  const yearReturn = returnForDays(fund.code, 250);
+  const threeYearReturn = returnForDays(fund.code, 750);
+
+  const tiles = [
+    { label: "最新价", value: fmt(quote.last), cls: "" },
+    { label: "今日涨跌", value: pct(quote.change_pct / 100), cls: cls(quote.change) },
+    { label: `${range.label}涨跌`, value: pct(returnRate), cls: cls(returnRate) },
+    { label: "IOPV 溢价", value: pct(quote.premium_iopv), cls: cls(quote.premium_iopv) },
+    { label: "近一年最高", value: fmt(hl.high), cls: "" },
+    { label: "近一年最低", value: fmt(hl.low), cls: "" },
+    { label: "1 年收益", value: pct(yearReturn), cls: cls(yearReturn) },
+    { label: "3 年收益", value: pct(threeYearReturn), cls: cls(threeYearReturn) },
+  ];
+
+  panel.innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-head-block">
+        <div class="detail-head">
+          <span class="detail-color" style="background:${fund.color}"></span>
+          <div>
+            <div class="detail-title">${quote.name}<span class="detail-code">${fund.code} · ${fund.group}</span></div>
+          </div>
+        </div>
+        <div class="detail-price-row">
+          <span class="detail-price">${fmt(quote.last)}</span>
+          <span class="detail-change ${cls(quote.change)}">${pct(quote.change_pct / 100)}</span>
+        </div>
+        <div class="detail-summary">${signal.label} · 信号分 ${signal.score} · RSI ${signal.rsi === null ? "--" : fmt(signal.rsi, 1)} · 溢价 ${pct(quote.premium_iopv)}；点击右侧排行或图例可切换查看对象。</div>
+      </div>
+      <div class="detail-tiles">
+        ${tiles.map(t => `<div class="detail-tile"><div class="label">${t.label}</div><div class="value ${t.cls}">${t.value}</div></div>`).join("")}
+      </div>
+      <div class="period-bars">
+        ${periodData.map(p => {
+          const v = p.value;
+          const width = Math.abs(v || 0) / maxAbs * 100;
+          const color = v >= 0 ? "var(--green)" : "var(--red)";
+          return `<div class="period-bar">
+            <div class="label"><span>${p.label}</span><span class="${cls(v)}">${pct(v)}</span></div>
+            <div class="period-track"><div class="period-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
 }
 
 function setupSvg(svg) {
