@@ -37,8 +37,14 @@ const PERIODS = [
   { key: "three-year", label: "3年", days: 750 },
 ];
 
+const INDICES = [
+  { symbol: "usNDX", label: "纳斯达克100", short: "NDX" },
+  { symbol: "usINX", label: "标普500", short: "S&P 500" },
+];
+
 const state = {
   quotes: new Map(),
+  indices: new Map(),
   histories: {},
   intraday: {},
   navs: {},
@@ -92,7 +98,7 @@ async function fetchQuotes() {
 
   text.trim().split(";").forEach(line => {
     if (!line.includes('="')) return;
-    const symbol = line.split("=")[0].replace("v_", "");
+    const symbol = line.split("=")[0].replace("v_", "").trim();
     const a = line.split('="')[1].replace(/";\s*$/, "").split("~");
     if (a.length < 82) return;
     const last = toFloat(a[3]);
@@ -119,6 +125,36 @@ async function fetchQuotes() {
     });
   });
   return quotes;
+}
+
+async function fetchIndices() {
+  const symbols = INDICES.map(x => x.symbol).join(",");
+  const resp = await fetch(`https://qt.gtimg.cn/q=${symbols}`);
+  if (!resp.ok) throw new Error("指数行情接口请求失败");
+  const buf = await resp.arrayBuffer();
+  const text = new TextDecoder("gbk").decode(buf);
+  const indices = new Map();
+
+  text.trim().split(";").forEach(line => {
+    if (!line.includes('="')) return;
+    const symbol = line.split("=")[0].replace("v_", "").trim();
+    const meta = INDICES.find(x => x.symbol === symbol);
+    const a = line.split('="')[1].replace(/";\s*$/, "").split("~");
+    if (!meta || a.length < 35) return;
+    indices.set(symbol, {
+      symbol,
+      name: a[1] || meta.label,
+      last: toFloat(a[3]),
+      prev_close: toFloat(a[4]),
+      open: toFloat(a[5]),
+      high: toFloat(a[33]),
+      low: toFloat(a[34]),
+      change: toFloat(a[31]),
+      change_pct: toFloat(a[32]),
+      time: a[30] || "--",
+    });
+  });
+  return indices;
 }
 
 async function fetchHistory(code, days = 750) {
@@ -283,7 +319,7 @@ function allDates(rowsList, key) {
 async function load() {
   $("status").textContent = "正在加载公开行情与历史走势……";
   try {
-    state.quotes = await fetchQuotes();
+    [state.quotes, state.indices] = await Promise.all([fetchQuotes(), fetchIndices()]);
     await Promise.all(FUNDS.map(async f => {
       const history = await fetchHistory(f.code, 750);
       state.histories[f.code] = history;
@@ -310,7 +346,33 @@ async function load() {
   }
 }
 
+function renderIndices() {
+  const panel = $("indexStrip");
+  if (!state.indices.size) {
+    panel.innerHTML = "";
+    return;
+  }
+  panel.innerHTML = INDICES.map(meta => {
+    const q = state.indices.get(meta.symbol);
+    if (!q) return "";
+    return `
+      <article class="index-card">
+        <div class="index-head">
+          <div class="index-name">${q.name}</div>
+          <div class="index-code">${meta.short}</div>
+        </div>
+        <div class="index-price">${fmt(q.last, 2)}</div>
+        <div class="index-change ${cls(q.change)}">
+          <span>${fmt(q.change, 2)}</span>
+          <span>${pct((q.change_pct || 0) / 100)}</span>
+        </div>
+        <div class="index-time">行情时间：${q.time}</div>
+      </article>`;
+  }).join("");
+}
+
 function render() {
+  renderIndices();
   renderMetrics();
   renderDetail();
   renderLegend($("priceLegend"), visibleFunds());
