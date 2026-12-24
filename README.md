@@ -1,6 +1,6 @@
-# 纳指 / 标普 QDII ETF 对比看板
+# tick-stock-panel
 
-本仓库为静态网页版 ETF 对比看板，可直接部署在 GitHub Pages。
+本仓库为静态网页版纳指 / 标普 QDII ETF 对比看板，可直接部署在 GitHub Pages。页面名称沿用 tick-stock-panel，不包含上游项目的后端代码、数据库或 Docker 运行环境。
 
 ## 线上页面
 
