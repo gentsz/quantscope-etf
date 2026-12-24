@@ -23,6 +23,7 @@ const state = {
   histories: {},
   navs: {},
   rsi: {},
+  signals: {},
   group: "all",
 };
 
@@ -144,6 +145,53 @@ function rsi(values, n = 14) {
   return 100 - 100 / (1 + avgGain / avgLoss);
 }
 
+function latestMA(values, n) {
+  if (values.length < n) return null;
+  const slice = values.slice(-n);
+  return slice.reduce((a, b) => a + b, 0) / n;
+}
+
+function evaluateFund(fund) {
+  const quote = state.quotes.get(fund.code);
+  const history = state.histories[fund.code] || [];
+  const closes = history.map(x => x.close).filter(x => x !== null);
+  const close = closes[closes.length - 1];
+  const ma5 = latestMA(closes, 5);
+  const ma10 = latestMA(closes, 10);
+  const ma20 = latestMA(closes, 20);
+  const rsiValue = state.rsi[fund.code];
+
+  let score = 0;
+  if (close && ma5) score += close > ma5 ? 10 : -8;
+  if (close && ma10) score += close > ma10 ? 10 : -8;
+  if (close && ma20) score += close > ma20 ? 10 : -8;
+  if (ma5 && ma10) score += ma5 > ma10 ? 5 : -4;
+  if (ma10 && ma20) score += ma10 > ma20 ? 5 : -4;
+
+  if (rsiValue !== null) {
+    if (rsiValue > 70) score -= 12;
+    else if (rsiValue < 30) score -= 8;
+    else if (rsiValue >= 50) score += 5;
+  }
+
+  const premium = quote?.premium_iopv;
+  if (premium !== null && premium !== undefined) {
+    const p = premium * 100;
+    if (p > 25) score -= 35;
+    else if (p > 15) score -= 22;
+    else if (p > 10) score -= 10;
+  }
+
+  if (quote?.change_pct !== null && quote?.change_pct !== undefined) {
+    score += quote.change_pct >= 0 ? 5 : -5;
+  }
+
+  score = Math.max(-100, Math.min(100, Math.round(score)));
+  const signal = score >= 15 ? "bull" : score <= -15 ? "caution" : "neutral";
+  const label = signal === "bull" ? "偏多观察" : signal === "caution" ? "偏谨慎" : "中性观望";
+  return { score, signal, label, ma5, ma10, ma20, rsi: rsiValue };
+}
+
 function alignSeries(rows, dates, key) {
   const map = new Map(rows.map(r => [r.date, r[key]]));
   return dates.map(date => ({ date, value: map.has(date) ? map.get(date) : null }));
@@ -170,6 +218,7 @@ async function load() {
       state.histories[f.code] = history;
       state.rsi[f.code] = rsi(history.map(x => x.close).filter(x => x !== null));
     }));
+    FUNDS.forEach(f => { state.signals[f.code] = evaluateFund(f); });
     render();
     $("status").textContent = "行情与历史走势已加载，正在补充基金净值……";
     for (const f of FUNDS) {
@@ -196,15 +245,20 @@ function render() {
 }
 
 function renderSummary() {
-  const list = visibleFunds().map(f => state.quotes.get(f.code)).filter(Boolean);
-  const best = [...list].sort((a, b) => (b.change_pct ?? -999) - (a.change_pct ?? -999))[0];
-  const premium = [...list].sort((a, b) => (b.premium_iopv ?? -999) - (a.premium_iopv ?? -999))[0];
-  const avgPremium = list.length ? list.reduce((sum, q) => sum + (q.premium_iopv || 0), 0) / list.length : null;
+  const list = visibleFunds()
+    .map(f => ({ fund: f, quote: state.quotes.get(f.code), signal: state.signals[f.code] }))
+    .filter(x => x.quote && x.signal);
+  const bull = list.filter(x => x.signal.signal === "bull");
+  const neutral = list.filter(x => x.signal.signal === "neutral");
+  const caution = list.filter(x => x.signal.signal === "caution");
+  const avgScore = list.length ? list.reduce((sum, x) => sum + x.signal.score, 0) / list.length : null;
+  const avgPremium = list.length ? list.reduce((sum, x) => sum + (x.quote.premium_iopv || 0), 0) / list.length : null;
+  const strongest = [...list].sort((a, b) => b.signal.score - a.signal.score)[0];
   const cards = [
-    { label: "当前对比基金", value: String(list.length), sub: "纳指100 / 纳指科技 / 标普500" },
-    { label: "今日涨幅领先", value: best ? `${fmt(best.last, 3)} 元` : "--", sub: best ? `${best.name} ${pct(best.change_pct / 100)}` : "" },
-    { label: "溢价最高", value: premium ? pct(premium.premium_iopv) : "--", sub: premium ? premium.name : "" },
-    { label: "平均溢价率", value: pct(avgPremium), sub: "按 IOPV 计算，仅作风险参考" },
+    { label: "偏多观察", value: String(bull.length), sub: strongest && strongest.signal.signal === "bull" ? strongest.fund.name : "趋势与均线相对占优" },
+    { label: "中性观望", value: String(neutral.length), sub: "信号未形成明确方向" },
+    { label: "偏谨慎", value: String(caution.length), sub: "趋势、RSI 或溢价风险扣分较多" },
+    { label: "平均信号分", value: avgScore === null ? "--" : fmt(avgScore, 1), sub: `平均溢价 ${pct(avgPremium)}；分数仅作规则参考` },
   ];
   $("summary").innerHTML = cards.map(c => `
     <article class="card">
@@ -330,8 +384,10 @@ function renderNavChart() {
 }
 
 function renderTable() {
-  const rows = visibleFunds().map(f => ({ fund: f, quote: state.quotes.get(f.code) })).filter(x => x.quote);
-  $("fundRows").innerHTML = rows.map(({ fund, quote }) => {
+  const rows = visibleFunds()
+    .map(f => ({ fund: f, quote: state.quotes.get(f.code), signal: state.signals[f.code] }))
+    .filter(x => x.quote && x.signal);
+  $("fundRows").innerHTML = rows.map(({ fund, quote, signal }) => {
     const navRows = state.navs[fund.code] || [];
     const navDate = navRows.length ? navRows[navRows.length - 1].date : "--";
     const rsiValue = state.rsi[fund.code];
@@ -344,12 +400,12 @@ function renderTable() {
         <td>${fmt(quote.iopv)}</td>
         <td>${fmt(quote.nav)}<div class="group-tag">${navDate}</div></td>
         <td class="${cls(quote.premium_iopv)}">${pct(quote.premium_iopv)}</td>
-        <td>${quote.amount_wan ? fmt(quote.amount_wan, 0) + " 万" : "--"}</td>
+        <td><span class="badge ${signal.signal}">${signal.label} · ${signal.score}</span></td>
         <td>${rsiValue === null ? "--" : fmt(rsiValue, 1)}</td>
       </tr>`;
   }).join("");
 
-  $("note").textContent = "QDII 净值通常滞后披露；IOPV 为盘中参考净值，底层海外市场休市时可能更新不及时。溢价率反映场内价格相对参考净值的偏离，不代表未来涨跌。本看板仅整理公开信息，不构成投资建议。";
+  $("note").textContent = "信号由均线趋势、RSI、溢价率和当日涨跌按固定规则打分生成，仅用于观察强弱与风险，不等于买入、卖出或持有建议。QDII 净值通常滞后披露；IOPV 为盘中参考净值，底层海外市场休市时可能更新不及时。本看板仅整理公开信息，不构成投资建议。";
 }
 
 document.querySelectorAll(".chip").forEach(btn => {

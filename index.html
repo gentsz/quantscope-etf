@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tick-stock-panel</title>
-  <link rel="stylesheet" href="assets/style.css?v=4">
+  <link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -27,6 +27,16 @@
 
     <section id="status" class="status">正在加载公开行情与净值数据……</section>
     <section id="summary" class="cards"></section>
+
+    <section class="panel rules-panel">
+      <div class="panel-title"><h2>信号规则与风险口径</h2><span>规则打分，不输出买卖指令</span></div>
+      <div class="rule-grid">
+        <div><b>趋势</b><span>收盘价相对 MA5、MA10、MA20 的位置，以及均线排列。</span></div>
+        <div><b>强弱</b><span>RSI14 处于过热、偏弱或中性区间；过热和偏弱都会扣分。</span></div>
+        <div><b>溢价风险</b><span>场内价格相对 IOPV 溢价越高，风险扣分越多。</span></div>
+        <div><b>信号分档</b><span>≥15 偏多观察；-15 到 15 中性观望；≤-15 偏谨慎。</span></div>
+      </div>
+    </section>
 
     <section class="panel">
       <div class="panel-title">
@@ -56,7 +66,7 @@
           <thead>
             <tr>
               <th>基金</th><th>分组</th><th>最新价</th><th>涨跌幅</th><th>IOPV</th>
-              <th>最新净值</th><th>溢价率</th><th>成交额</th><th>RSI14</th>
+              <th>最新净值</th><th>溢价率</th><th>信号</th><th>RSI14</th>
             </tr>
           </thead>
           <tbody id="fundRows"></tbody>
@@ -67,6 +77,6 @@
     <footer id="note" class="note"></footer>
   </main>
 
-  <script src="assets/app.js?v=4"></script>
+  <script src="assets/app.js?v=5"></script>
 </body>
 </html>
