@@ -190,18 +190,20 @@ td:nth-child(2), th:nth-child(2) { text-align: left; }
 .group-tag { color: var(--muted); font-size: 12px; }
 
 .simple-premium-panel { padding-top: 4px; }
-.simple-table table { min-width: 560px; }
-.simple-table th, .simple-table td { padding: 13px 10px; }
+.simple-table table { min-width: 560px; font-size: 12px; }
+.simple-table th, .simple-table td { padding: 9px 10px; font-size: 12px; }
 .simple-table th:nth-child(2), .simple-table td:nth-child(2) { text-align: right; }
+.simple-table .fund-name { font-size: 12px; }
+.simple-table .fund-code { font-size: 10.5px; }
 .muted-cell { color: var(--muted); }
 .premium-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  padding: 5px 11px;
-  min-width: 76px;
-  font-size: 13px;
+  padding: 4px 10px;
+  min-width: 70px;
+  font-size: 12px;
   font-weight: 700;
 }
 .premium-high { background: rgba(215, 0, 21, 0.10); color: var(--red); }
