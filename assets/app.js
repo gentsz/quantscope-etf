@@ -414,7 +414,7 @@ function renderDetail() {
         ${periodData.map(p => {
           const v = p.value;
           const width = Math.abs(v || 0) / maxAbs * 100;
-          const color = v >= 0 ? "var(--green)" : "var(--red)";
+          const color = v >= 0 ? "var(--red)" : "var(--green)";
           return `<div class="period-bar">
             <div class="label"><span>${p.label}</span><span class="${cls(v)}">${pct(v)}</span></div>
             <div class="period-track"><div class="period-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>
@@ -583,8 +583,8 @@ function heatStyle(value) {
   const magnitude = Math.min(Math.abs(value), 0.55);
   const opacity = 0.08 + magnitude * 0.55;
   return value >= 0
-    ? { background: `rgba(36, 138, 61, ${opacity.toFixed(2)})` }
-    : { background: `rgba(215, 0, 21, ${opacity.toFixed(2)})` };
+    ? { background: `rgba(215, 0, 21, ${opacity.toFixed(2)})` }
+    : { background: `rgba(36, 138, 61, ${opacity.toFixed(2)})` };
 }
 
 function styleText(style) {

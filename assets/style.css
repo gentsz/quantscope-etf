@@ -159,8 +159,8 @@ td:nth-child(2), th:nth-child(2) { text-align: left; }
 .group-tag { color: var(--muted); font-size: 12px; }
 tbody tr:hover { background: rgba(0, 0, 0, 0.04); }
 
-.up { color: var(--green); }
-.down { color: var(--red); }
+.up { color: var(--red); }
+.down { color: var(--green); }
 
 .badge {
   display: inline-flex;
@@ -172,16 +172,16 @@ tbody tr:hover { background: rgba(0, 0, 0, 0.04); }
   font-weight: 700;
   white-space: nowrap;
 }
-.badge.bull { background: rgba(36, 138, 61, 0.12); color: var(--green); border: 1px solid rgba(36, 138, 61, 0.28); }
+.badge.bull { background: rgba(215, 0, 21, 0.10); color: var(--red); border: 1px solid rgba(215, 0, 21, 0.24); }
 .badge.neutral { background: rgba(147, 73, 0, 0.10); color: var(--amber); border: 1px solid rgba(147, 73, 0, 0.24); }
-.badge.caution { background: rgba(215, 0, 21, 0.10); color: var(--red); border: 1px solid rgba(215, 0, 21, 0.24); }
+.badge.caution { background: rgba(36, 138, 61, 0.12); color: var(--green); border: 1px solid rgba(36, 138, 61, 0.28); }
 
 .note { margin-top: 18px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
 .heatmap-panel table { min-width: 760px; }
 .heat { font-weight: 700; border-radius: 10px; }
-.heat.up { color: var(--green); }
-.heat.down { color: var(--red); }
+.heat.up { color: var(--red); }
+.heat.down { color: var(--green); }
 
 @media (max-width: 1080px) {
   .dashboard-grid { grid-template-columns: 1fr; }
