@@ -145,9 +145,11 @@ async function fetchIntraday(code) {
     if (!resp.ok) throw new Error(`${code} 分钟线请求失败`);
     const payload = await resp.json();
     const data = (payload.data || {})[symbol] || {};
-    const rows = data.m1 || [];
+    const allRows = (data.m1 || []).filter(row => row.length >= 3);
+    const lastDay = String(allRows.at(-1)?.[0] || "").slice(0, 8);
+    const rows = allRows.filter(row => String(row[0]).startsWith(lastDay));
     if (rows.length >= 2) {
-      return rows.filter(row => row.length >= 3).map(row => ({
+      return rows.map(row => ({
         date: `${row[0].slice(8, 10)}:${row[0].slice(10, 12)}`,
         close: toFloat(row[2]),
       }));
