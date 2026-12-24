@@ -388,6 +388,7 @@ function renderPremiumTable() {
       <tr>
         <td><span class="dot" style="background:${fund.color}"></span><span class="fund-name">${quote.name}</span><span class="fund-code">${fund.code}</span></td>
         <td class="${cls(quote.change)}">${pct(quote.change_pct / 100)}</td>
+        <td>${fmt(quote.nav, 4)}</td>
         <td><span class="premium-pill ${pill}">${pct(premium)}</span></td>
         <td class="muted-cell">${size}</td>
         <td class="muted-cell">${fund.fee || "--"}</td>
