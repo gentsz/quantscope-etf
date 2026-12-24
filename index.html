@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QuantScope ETF 看板</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/style.css?v=15">
+  <link rel="stylesheet" href="assets/style.css?v=16">
 </head>
 <body>
   <header class="topbar">
@@ -41,57 +41,75 @@
     <section id="status" class="status">正在加载公开行情与历史走势……</section>
     <section id="metrics" class="metrics hidden-section"></section>
 
-    <section class="dashboard-grid">
-      <section class="panel main-chart">
-        <div class="panel-title">
-          <div>
-            <h2>归一价格走势主图</h2>
-            <span class="sub-title">同一起点观察区间强弱；点击右侧列表或图例可单独高亮</span>
-          </div>
-          <span id="chartMeta" class="meta"></span>
+    <section class="panel simple-premium-panel">
+      <div class="panel-title">
+        <div>
+          <h2>纳指标普 ETF 溢价一览</h2>
+          <span class="sub-title">按 IOPV 溢价率从高到低排序；规模来自公开行情，费率为静态参考资料</span>
         </div>
-        <div id="priceLegend" class="legend"></div>
-        <svg id="priceChart" viewBox="0 0 960 430" role="img" aria-label="ETF 归一价格走势图"></svg>
+      </div>
+      <div class="table-wrap simple-table">
+        <table>
+          <thead>
+            <tr>
+              <th>名称</th><th>今日涨幅</th><th>溢价</th><th>规模</th><th>费率</th>
+            </tr>
+          </thead>
+          <tbody id="premiumRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="extra-panel">
+      <summary>价格走势、排行与周期收益图表</summary>
+      <section class="dashboard-grid">
+        <section class="panel main-chart">
+          <div class="panel-title">
+            <div>
+              <h2>归一价格走势主图</h2>
+              <span class="sub-title">同一起点观察区间强弱；点击右侧列表或图例可单独高亮</span>
+            </div>
+            <span id="chartMeta" class="meta"></span>
+          </div>
+          <div id="priceLegend" class="legend"></div>
+          <svg id="priceChart" viewBox="0 0 960 430" role="img" aria-label="ETF 归一价格走势图"></svg>
+        </section>
+
+        <aside class="panel rank-panel">
+          <div class="panel-title">
+            <h2>区间走势排行</h2>
+            <span class="sub-title">按区间归一收益排序</span>
+          </div>
+          <ol id="rankList" class="rank-list"></ol>
+        </aside>
       </section>
 
-      <aside class="panel rank-panel">
-        <div class="panel-title">
-          <h2>区间走势排行</h2>
-          <span class="sub-title">按区间归一收益排序</span>
-        </div>
-        <ol id="rankList" class="rank-list"></ol>
-      </aside>
-    </section>
+      <section class="grid-two concise-charts">
+        <section class="panel heatmap-panel">
+          <div class="panel-title">
+            <div>
+              <h2>历史周期收益热力图</h2>
+              <span class="sub-title">1 周、1 月、1 季度、1 年、2 年、3 年收益并排展示</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="periodTable">
+              <thead>
+                <tr>
+                  <th>基金</th><th>1周</th><th>1月</th><th>1季度</th><th>1年</th><th>2年</th><th>3年</th>
+                </tr>
+              </thead>
+              <tbody id="periodRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </details>
 
     <details class="extra-panel">
       <summary>所选基金详情卡片</summary>
       <section id="detailPanel" class="panel detail-panel"></section>
     </details>
-
-    <section class="grid-two concise-charts">
-      <section class="panel">
-        <div class="panel-title"><h2>最新 IOPV 溢价率</h2><span class="sub-title">高溢价代表场内价格相对参考净值偏离更大</span></div>
-        <svg id="premiumChart" viewBox="0 0 460 260" role="img" aria-label="溢价率条形图"></svg>
-      </section>
-      <section class="panel heatmap-panel">
-        <div class="panel-title">
-          <div>
-            <h2>历史周期收益热力图</h2>
-            <span class="sub-title">1 周、1 月、1 季度、1 年、2 年、3 年收益并排展示</span>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table id="periodTable">
-            <thead>
-              <tr>
-                <th>基金</th><th>1周</th><th>1月</th><th>1季度</th><th>1年</th><th>2年</th><th>3年</th>
-              </tr>
-            </thead>
-            <tbody id="periodRows"></tbody>
-          </table>
-        </div>
-      </section>
-    </section>
 
     <details class="extra-panel">
       <summary>净值归一走势</summary>
@@ -126,6 +144,6 @@
     <footer id="note" class="note"></footer>
   </main>
 
-  <script src="assets/app.js?v=15"></script>
+  <script src="assets/app.js?v=16"></script>
 </body>
 </html>

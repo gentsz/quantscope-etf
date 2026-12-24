@@ -1,21 +1,21 @@
 const $ = (id) => document.getElementById(id);
 
 const FUNDS = [
-  { code: "513100", name: "纳指ETF国泰", group: "纳指100", color: "#60a5fa" },
-  { code: "513300", name: "纳斯达克ETF华夏", group: "纳指100", color: "#38bdf8" },
-  { code: "159696", name: "纳指ETF易方达", group: "纳指100", color: "#22d3ee" },
-  { code: "159660", name: "纳指ETF汇添富", group: "纳指100", color: "#34d399" },
-  { code: "159941", name: "纳指ETF广发", group: "纳指100", color: "#4ade80" },
-  { code: "159501", name: "纳指ETF嘉实", group: "纳指100", color: "#2dd4bf" },
-  { code: "159513", name: "纳斯达克100ETF大成", group: "纳指100", color: "#14b8a6" },
-  { code: "159632", name: "纳斯达克ETF华安", group: "纳指100", color: "#818cf8" },
-  { code: "159659", name: "纳斯达克100ETF招商", group: "纳指100", color: "#a78bfa" },
-  { code: "159509", name: "纳指科技ETF景顺", group: "纳指科技", color: "#f97316" },
-  { code: "513500", name: "标普500ETF博时", group: "标普500", color: "#f472b6" },
-  { code: "513650", name: "标普500ETF南方", group: "标普500", color: "#ec4899" },
-  { code: "159612", name: "标普500ETF国泰", group: "标普500", color: "#c084fc" },
-  { code: "159655", name: "标普500ETF华夏", group: "标普500", color: "#e879f9" },
-  { code: "159577", name: "美国50ETF汇添富", group: "标普500", color: "#fb923c" },
+  { code: "513100", name: "纳指ETF国泰", group: "纳指100", color: "#60a5fa", fee: "0.80%" },
+  { code: "513300", name: "纳斯达克ETF华夏", group: "纳指100", color: "#38bdf8", fee: "0.80%" },
+  { code: "159696", name: "纳指ETF易方达", group: "纳指100", color: "#22d3ee", fee: "0.60%" },
+  { code: "159660", name: "纳指ETF汇添富", group: "纳指100", color: "#34d399", fee: "0.65%" },
+  { code: "159941", name: "纳指ETF广发", group: "纳指100", color: "#4ade80", fee: "1.00%" },
+  { code: "159501", name: "纳指ETF嘉实", group: "纳指100", color: "#2dd4bf", fee: "0.60%" },
+  { code: "159513", name: "纳斯达克100ETF大成", group: "纳指100", color: "#14b8a6", fee: "1.00%" },
+  { code: "159632", name: "纳斯达克ETF华安", group: "纳指100", color: "#818cf8", fee: "0.80%" },
+  { code: "159659", name: "纳斯达克100ETF招商", group: "纳指100", color: "#a78bfa", fee: "0.65%" },
+  { code: "159509", name: "纳指科技ETF景顺", group: "纳指科技", color: "#f97316", fee: "1.00%" },
+  { code: "513500", name: "标普500ETF博时", group: "标普500", color: "#f472b6", fee: "0.80%" },
+  { code: "513650", name: "标普500ETF南方", group: "标普500", color: "#ec4899", fee: "0.75%" },
+  { code: "159612", name: "标普500ETF国泰", group: "标普500", color: "#c084fc", fee: "0.75%" },
+  { code: "159655", name: "标普500ETF华夏", group: "标普500", color: "#e879f9", fee: "0.75%" },
+  { code: "159577", name: "美国50ETF汇添富", group: "标普500", color: "#fb923c", fee: "0.65%" },
 ];
 
 const RANGES = [
@@ -121,6 +121,7 @@ async function fetchQuotes() {
       nav,
       premium_iopv: last && iopv ? last / iopv - 1 : null,
       premium_nav: last && nav ? last / nav - 1 : null,
+      size_yi: toFloat(a[44]),
       amount_wan: toFloat(a[57]),
     });
   });
@@ -371,8 +372,32 @@ function renderIndices() {
   }).join("");
 }
 
+function renderPremiumTable() {
+  const body = $("premiumRows");
+  if (!body) return;
+  const rows = visibleFunds()
+    .map(f => ({ fund: f, quote: state.quotes.get(f.code) }))
+    .filter(x => x.quote && x.quote.premium_iopv !== null)
+    .sort((a, b) => b.quote.premium_iopv - a.quote.premium_iopv);
+
+  body.innerHTML = rows.map(({ fund, quote }) => {
+    const premium = quote.premium_iopv;
+    const pill = premium > 0.20 ? "premium-high" : premium > 0.10 ? "premium-mid" : "premium-low";
+    const size = quote.size_yi ? `${quote.size_yi.toFixed(2)}亿` : "--";
+    return `
+      <tr>
+        <td><span class="dot" style="background:${fund.color}"></span><span class="fund-name">${quote.name}</span><span class="fund-code">${fund.code}</span></td>
+        <td class="${cls(quote.change)}">${pct(quote.change_pct / 100)}</td>
+        <td><span class="premium-pill ${pill}">${pct(premium)}</span></td>
+        <td class="muted-cell">${size}</td>
+        <td class="muted-cell">${fund.fee || "--"}</td>
+      </tr>`;
+  }).join("");
+}
+
 function render() {
   renderIndices();
+  renderPremiumTable();
   renderMetrics();
   renderDetail();
   renderLegend($("priceLegend"), visibleFunds());
@@ -584,6 +609,7 @@ function renderPriceChart() {
 
 function renderPremiumChart() {
   const svg = $("premiumChart");
+  if (!svg) return;
   svg.innerHTML = "";
   const rows = visibleFunds()
     .map(f => ({ fund: f, quote: state.quotes.get(f.code) }))
