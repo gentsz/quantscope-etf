@@ -95,7 +95,7 @@ async function fetchQuotes() {
 
 async function fetchHistory(code, days = 120) {
   const symbol = marketPrefix(code) + code;
-  const resp = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${symbol},day,,,${days},qfq`);
+  const resp = await fetch(`https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=${symbol},day,,,${days},qfq`);
   if (!resp.ok) throw new Error(`${code} 历史行情请求失败`);
   const payload = await resp.json();
   const data = (payload.data || {})[symbol] || {};
