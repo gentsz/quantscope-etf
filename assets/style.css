@@ -190,19 +190,20 @@ td:nth-child(2), th:nth-child(2) { text-align: left; }
 .group-tag { color: var(--muted); font-size: 12px; }
 
 .simple-premium-panel { padding-top: 4px; }
-.simple-table table { min-width: 640px; font-size: 12px; }
-.simple-table th, .simple-table td { padding: 9px 10px; font-size: 12px; }
+.simple-table table { min-width: 0; font-size: 12px; table-layout: fixed; }
+.simple-table th, .simple-table td { padding: 9px 8px; font-size: 12px; }
 .simple-table th:nth-child(2), .simple-table td:nth-child(2) { text-align: right; }
-.simple-table .fund-name { font-size: 12px; }
-.simple-table .fund-code { font-size: 10.5px; }
+.simple-table td:first-child, .simple-table th:first-child { white-space: normal; }
+.simple-table .fund-name { display: block; font-size: 12px; }
+.simple-table .fund-code { display: block; margin: 2px 0 0; font-size: 10.5px; }
 .muted-cell { color: var(--muted); }
 .premium-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  padding: 4px 10px;
-  min-width: 70px;
+  padding: 4px 9px;
+  min-width: 66px;
   font-size: 12px;
   font-weight: 700;
 }
@@ -254,4 +255,8 @@ tbody tr:hover { background: rgba(0, 0, 0, 0.04); }
   .metrics { grid-template-columns: 1fr; }
   .topbar, main { padding-left: 18px; padding-right: 18px; }
   .brand h1 { font-size: 22px; }
+  .simple-table th, .simple-table td { padding: 7px 5px; font-size: 10.5px; }
+  .simple-table .fund-name { font-size: 10.5px; }
+  .simple-table .fund-code { font-size: 10px; }
+  .premium-pill { min-width: 60px; padding: 3px 7px; font-size: 10.5px; }
 }

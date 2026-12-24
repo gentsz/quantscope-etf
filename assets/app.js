@@ -383,7 +383,7 @@ function renderPremiumTable() {
   body.innerHTML = rows.map(({ fund, quote }) => {
     const premium = quote.premium_iopv;
     const pill = premium > 0.20 ? "premium-high" : premium > 0.10 ? "premium-mid" : "premium-low";
-    const size = quote.size_yi ? `${quote.size_yi.toFixed(2)}亿` : "--";
+    const size = quote.size_yi ? `${Math.round(quote.size_yi)}亿` : "--";
     return `
       <tr>
         <td><span class="dot" style="background:${fund.color}"></span><span class="fund-name">${quote.name}</span><span class="fund-code">${fund.code}</span></td>
