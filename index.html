@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QuantScope ETF 看板</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="assets/style.css?v=13">
+  <link rel="stylesheet" href="assets/style.css?v=15">
 </head>
 <body>
   <header class="topbar">
@@ -39,8 +39,7 @@
     </section>
 
     <section id="status" class="status">正在加载公开行情与历史走势……</section>
-    <section id="metrics" class="metrics"></section>
-    <section id="detailPanel" class="panel detail-panel"></section>
+    <section id="metrics" class="metrics hidden-section"></section>
 
     <section class="dashboard-grid">
       <section class="panel main-chart">
@@ -64,58 +63,69 @@
       </aside>
     </section>
 
-    <section class="grid-two">
+    <details class="extra-panel">
+      <summary>所选基金详情卡片</summary>
+      <section id="detailPanel" class="panel detail-panel"></section>
+    </details>
+
+    <section class="grid-two concise-charts">
       <section class="panel">
         <div class="panel-title"><h2>最新 IOPV 溢价率</h2><span class="sub-title">高溢价代表场内价格相对参考净值偏离更大</span></div>
-        <svg id="premiumChart" viewBox="0 0 460 340" role="img" aria-label="溢价率条形图"></svg>
+        <svg id="premiumChart" viewBox="0 0 460 260" role="img" aria-label="溢价率条形图"></svg>
       </section>
+      <section class="panel heatmap-panel">
+        <div class="panel-title">
+          <div>
+            <h2>历史周期收益热力图</h2>
+            <span class="sub-title">1 周、1 月、1 季度、1 年、2 年、3 年收益并排展示</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="periodTable">
+            <thead>
+              <tr>
+                <th>基金</th><th>1周</th><th>1月</th><th>1季度</th><th>1年</th><th>2年</th><th>3年</th>
+              </tr>
+            </thead>
+            <tbody id="periodRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <details class="extra-panel">
+      <summary>净值归一走势</summary>
       <section class="panel">
         <div class="panel-title"><h2>净值归一走势</h2><span class="sub-title">QDII 净值通常滞后披露</span></div>
         <div id="navLegend" class="legend"></div>
         <svg id="navChart" viewBox="0 0 460 260" role="img" aria-label="净值归一走势图"></svg>
       </section>
-    </section>
+    </details>
 
-    <section class="panel heatmap-panel">
-      <div class="panel-title">
-        <div>
-          <h2>历史周期收益热力图</h2>
-          <span class="sub-title">1 周、1 月、1 季度、1 年、2 年、3 年收益并排展示；上市较晚的基金按已有历史数据计算</span>
+    <details class="extra-panel">
+      <summary>基金明细表格</summary>
+      <section class="panel table-panel">
+        <div class="panel-title">
+          <h2>基金明细与区间指标</h2>
+          <span class="sub-title">信号仅为规则化强弱参考，不构成买卖指令</span>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table id="periodTable">
-          <thead>
-            <tr>
-              <th>基金</th><th>1周</th><th>1月</th><th>1季度</th><th>1年</th><th>2年</th><th>3年</th>
-            </tr>
-          </thead>
-          <tbody id="periodRows"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel table-panel">
-      <div class="panel-title">
-        <h2>基金明细与区间指标</h2>
-        <span class="sub-title">信号仅为规则化强弱参考，不构成买卖指令</span>
-      </div>
-      <div class="table-wrap">
-        <table id="fundTable">
-          <thead>
-            <tr>
-              <th>基金</th><th>分组</th><th>最新价</th><th>今日涨跌</th><th>IOPV</th>
-              <th>最新净值</th><th>溢价率</th><th>区间涨跌</th><th>信号</th><th>RSI14</th>
-            </tr>
-          </thead>
-          <tbody id="fundRows"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="table-wrap">
+          <table id="fundTable">
+            <thead>
+              <tr>
+                <th>基金</th><th>分组</th><th>最新价</th><th>今日涨跌</th><th>IOPV</th>
+                <th>最新净值</th><th>溢价率</th><th>区间涨跌</th><th>信号</th><th>RSI14</th>
+              </tr>
+            </thead>
+            <tbody id="fundRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </details>
 
     <footer id="note" class="note"></footer>
   </main>
 
-  <script src="assets/app.js?v=13"></script>
+  <script src="assets/app.js?v=15"></script>
 </body>
 </html>
