@@ -1,21 +1,21 @@
 const $ = (id) => document.getElementById(id);
 
 const FUNDS = [
-  { code: "513100", name: "纳指ETF国泰", group: "纳指100", color: "#60a5fa", fee: "0.80%" },
-  { code: "513300", name: "纳斯达克ETF华夏", group: "纳指100", color: "#38bdf8", fee: "0.80%" },
-  { code: "159696", name: "纳指ETF易方达", group: "纳指100", color: "#22d3ee", fee: "0.60%" },
-  { code: "159660", name: "纳指ETF汇添富", group: "纳指100", color: "#34d399", fee: "0.65%" },
-  { code: "159941", name: "纳指ETF广发", group: "纳指100", color: "#4ade80", fee: "1.00%" },
-  { code: "159501", name: "纳指ETF嘉实", group: "纳指100", color: "#2dd4bf", fee: "0.60%" },
-  { code: "159513", name: "纳斯达克100ETF大成", group: "纳指100", color: "#14b8a6", fee: "1.00%" },
-  { code: "159632", name: "纳斯达克ETF华安", group: "纳指100", color: "#818cf8", fee: "0.80%" },
-  { code: "159659", name: "纳斯达克100ETF招商", group: "纳指100", color: "#a78bfa", fee: "0.65%" },
-  { code: "159509", name: "纳指科技ETF景顺", group: "纳指科技", color: "#f97316", fee: "1.00%" },
-  { code: "513500", name: "标普500ETF博时", group: "标普500", color: "#f472b6", fee: "0.80%" },
-  { code: "513650", name: "标普500ETF南方", group: "标普500", color: "#ec4899", fee: "0.75%" },
-  { code: "159612", name: "标普500ETF国泰", group: "标普500", color: "#c084fc", fee: "0.75%" },
-  { code: "159655", name: "标普500ETF华夏", group: "标普500", color: "#e879f9", fee: "0.75%" },
-  { code: "159577", name: "美国50ETF汇添富", group: "标普500", color: "#fb923c", fee: "0.65%" },
+  { code: "513100", name: "纳指ETF国泰", group: "纳指100", color: "#8dbfe8", fee: "0.80%" },
+  { code: "513300", name: "纳斯达克ETF华夏", group: "纳指100", color: "#7ecfc0", fee: "0.80%" },
+  { code: "159696", name: "纳指ETF易方达", group: "纳指100", color: "#9fd6e8", fee: "0.60%" },
+  { code: "159660", name: "纳指ETF汇添富", group: "纳指100", color: "#a7e0cf", fee: "0.65%" },
+  { code: "159941", name: "纳指ETF广发", group: "纳指100", color: "#b8d98f", fee: "1.00%" },
+  { code: "159501", name: "纳指ETF嘉实", group: "纳指100", color: "#86c7e0", fee: "0.60%" },
+  { code: "159513", name: "纳斯达克100ETF大成", group: "纳指100", color: "#6fc4b4", fee: "1.00%" },
+  { code: "159632", name: "纳斯达克ETF华安", group: "纳指100", color: "#a9b0e8", fee: "0.80%" },
+  { code: "159659", name: "纳斯达克100ETF招商", group: "纳指100", color: "#c0a6e8", fee: "0.65%" },
+  { code: "159509", name: "纳指科技ETF景顺", group: "纳指科技", color: "#f0947c", fee: "1.00%" },
+  { code: "513500", name: "标普500ETF博时", group: "标普500", color: "#f2a0b8", fee: "0.80%" },
+  { code: "513650", name: "标普500ETF南方", group: "标普500", color: "#e8a7c8", fee: "0.75%" },
+  { code: "159612", name: "标普500ETF国泰", group: "标普500", color: "#c3aeee", fee: "0.75%" },
+  { code: "159655", name: "标普500ETF华夏", group: "标普500", color: "#e0b0d8", fee: "0.75%" },
+  { code: "159577", name: "美国50ETF汇添富", group: "标普500", color: "#f5c88a", fee: "0.65%" },
 ];
 
 const RANGES = [
@@ -577,12 +577,12 @@ function renderPriceChart() {
 
   for (let i = 0; i <= 4; i++) {
     const yy = pad + i * ((H - pad * 2) / 4);
-    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "rgba(0,0,0,0.10)" });
-    const text = add("text", { x: 8, y: yy + 4, fill: "#6e6e73", "font-size": 11 });
+    add("line", { x1: pad, y1: yy, x2: W - pad, y2: yy, stroke: "rgba(140,120,170,0.14)" });
+    const text = add("text", { x: 8, y: yy + 4, fill: "#8b8499", "font-size": 11 });
     text.textContent = (min + (max - min) * i / 4).toFixed(1);
   }
 
-  const baseline = add("line", { x1: pad, y1: y(100), x2: W - pad, y2: y(100), stroke: "rgba(147,73,0,0.35)", "stroke-dasharray": "6 6" });
+  const baseline = add("line", { x1: pad, y1: y(100), x2: W - pad, y2: y(100), stroke: "rgba(224,140,96,0.45)", "stroke-dasharray": "6 6" });
   baseline.setAttribute("data-base", "100");
 
   seriesByFund.forEach(({ fund, series }) => {
@@ -603,7 +603,7 @@ function renderPriceChart() {
   });
 
   [0, Math.floor(dates.length / 2), dates.length - 1].forEach(i => {
-    const text = add("text", { x: x(i), y: H - 14, fill: "#6e6e73", "font-size": 11, "text-anchor": "middle" });
+    const text = add("text", { x: x(i), y: H - 14, fill: "#8b8499", "font-size": 11, "text-anchor": "middle" });
     text.textContent = range.mode === "minute" ? dates[i] || "" : dates[i]?.slice(5) || "";
   });
 }
@@ -626,10 +626,10 @@ function renderPremiumChart() {
     const y = padTop + i * rowH;
     const premium = row.quote.premium_iopv * 100;
     const bar = Math.max(premium / max * barW, 2);
-    const name = add("text", { x: 0, y: y + 13, fill: "#1d1d1f", "font-size": 11 });
+    const name = add("text", { x: 0, y: y + 13, fill: "#453e52", "font-size": 11 });
     name.textContent = row.fund.code;
     add("rect", { x: labelW, y: y + 4, width: bar, height: 10, rx: 5, fill: row.fund.color, opacity: state.activeCode && state.activeCode !== row.fund.code ? 0.25 : 1 });
-    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#6e6e73", "font-size": 11 });
+    const value = add("text", { x: labelW + bar + 6, y: y + 13, fill: "#8b8499", "font-size": 11 });
     value.textContent = premium.toFixed(1) + "%";
   });
 }
@@ -672,8 +672,8 @@ function heatStyle(value) {
   const magnitude = Math.min(Math.abs(value), 0.55);
   const opacity = 0.08 + magnitude * 0.55;
   return value >= 0
-    ? { background: `rgba(215, 0, 21, ${opacity.toFixed(2)})` }
-    : { background: `rgba(36, 138, 61, ${opacity.toFixed(2)})` };
+    ? { background: `rgba(224, 102, 138, ${opacity.toFixed(2)})` }
+    : { background: `rgba(63, 168, 140, ${opacity.toFixed(2)})` };
 }
 
 function styleText(style) {
